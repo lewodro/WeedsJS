@@ -615,9 +615,10 @@ export function createGrass(options={}){
     boundsDirty=true
     for(const tile of active.values())if(tile.accepted)updateBounds(tile)
   }
-  let disposed=false, lastX, lastY, lastZ, lastShort
-  function update(camera,time,wind=.65,contact=null,debug=false){
+  let disposed=false, deferred=false, lastX, lastY, lastZ, lastShort
+  function update(camera,time,wind=.65,contact=null,debug=false,growBudget=Infinity){
     if(disposed)return
+    if(!(growBudget>0))throw new RangeError('growBudget must be positive')
     const eye=state.update(camera,time,wind,contact,debug)
     if(!profile.growthNode&&u.growth.value===0&&u.cut.value===0){
       if(lastX!==undefined)for(const slot of slots)slot.mesh.visible=false
@@ -625,7 +626,7 @@ export function createGrass(options={}){
       return
     }
     const short=(!lawn||profile.shortRange)&&!profile.growthNode&&u.growth.value<=.26
-    const still=eye.x===lastX&&eye.y===lastY&&eye.z===lastZ&&lastShort===short
+    const still=!deferred&&eye.x===lastX&&eye.y===lastY&&eye.z===lastZ&&lastShort===short
     if(wide){
       clip.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse).multiply(group.matrixWorld)
       if(still&&!boundsDirty&&clip.equals(previous))return
@@ -641,6 +642,9 @@ export function createGrass(options={}){
     lastZ=eye.z
     const ax=Math.floor(eye.x/size),az=Math.floor(eye.z/size)
     if(ax!==anchorX||az!==anchorZ)moveWindow(ax,az)
+    // Distant tiles share the budget. Anything left over resumes next update.
+    let spent=0
+    deferred=false
     for(const tile of active.values()){
       const radial=Math.hypot(eye.x-tile.cx,eye.z-tile.cz)
       if(radial>=distance){
@@ -650,7 +654,19 @@ export function createGrass(options={}){
       const limit=wanted(radial)
       const slot=reserve(tile,radial,limit)
       const {g,mesh,buffer}=slot
-      if(tile.next<limit)grow(tile,Math.min(buffer.count,wanted(radial-.85)))
+      if(tile.next<limit){
+        const target=Math.min(buffer.count,wanted(radial-.85))
+        if(radial<=6||growBudget===Infinity)grow(tile,target)
+        else{
+          if(spent<growBudget){
+            const before=tile.next
+            // A minimum step avoids tiny uploads at the end of the budget.
+            grow(tile,Math.min(target,before+Math.max(200,Math.floor(growBudget-spent))))
+            spent+=tile.next-before
+          }
+          if(tile.next<limit)deferred=true
+        }
+      }
       // Take the highest foot in the tile. The shader must finish its
       // transition on every blade before the CPU retires a draw range.
       const rise=Math.max(0,eye.y-tile.bounds.max.y-2.601)

@@ -1197,6 +1197,8 @@ The nearest two occupied sites guide a sideways curl at the leaf tips. The searc
 
 ## Growth and mowing
 
+The optional sixth argument of `update`, `growBudget`, spreads planting over several frames: `grass.update(camera, seconds, wind, null, false, 1600)`. It limits how many candidate roots tiles beyond 6 m sample per call. Tiles within 6 m always fill at once. The last tile in a call takes at least 200 candidates, so a call can exceed the budget by up to 199. Unfinished tiles draw what they have and continue on the next update, also with a fixed camera. The finished field is the same as without a budget. The default `Infinity` plants everything immediately. Crops ignore this argument.
+
 `setHeight(meters)` changes the nominal mature blade length and updates culling bounds. `setGrowth(progress, cutHeight)` sets the current stage without reseeding or uploading instance data. Stage 0 is the cut, 1 restores the full stand. Both parameters can be scrubbed in either direction. A uniform zero-height cut skips the blades entirely at stage 0. The terrain is still owned by the application.
 
 ```js

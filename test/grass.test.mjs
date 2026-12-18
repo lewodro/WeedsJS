@@ -439,3 +439,42 @@ test('a long sightline batches distant tufts, reculls on rotation and keeps thei
   assert.deepEqual(sweep(0,-35),first)
   field.dispose()
 })
+
+test('a grow budget spreads distant planting over updates and ends on the same field',()=>{
+  const camera=new PerspectiveCamera()
+  camera.position.set(0,1.6,0)
+  let samples=0
+  const options={extent:24,distance:20,quality:0,seed:31,densityAt:()=>{samples++;return 1}}
+  const whole=createGrass(options), paced=createGrass(options)
+  whole.update(camera,0)
+  const expected=snapshot(whole), total=samples
+  const step=time=>{
+    samples=0
+    paced.update(camera,time,.65,null,false,1600)
+    return samples
+  }
+  const first=step(0)
+  assert.ok(first<total)
+  assert.notDeepEqual(snapshot(paced),expected)
+  let updates=1
+  for(let n;(n=step(updates))>0;updates++){
+    assert.ok(n<1800)
+    assert.ok(updates<1000)
+  }
+  assert.ok(updates>2)
+  assert.deepEqual(snapshot(paced),expected)
+  whole.dispose()
+  paced.dispose()
+})
+
+test('mowing to the ground hides a field that is still filling',()=>{
+  const camera=new PerspectiveCamera()
+  const grass=createGrass({extent:24,distance:20,quality:0,seed:31})
+  grass.update(camera,0,.65,null,false,200)
+  assert.ok(grass.group.children.some(mesh=>mesh.visible))
+  grass.setGrowth(0,0)
+  grass.update(camera,1,.65,null,false,200)
+  assert.ok(grass.group.children.every(mesh=>!mesh.visible))
+  for(const bad of [0,-1,NaN])assert.throws(()=>grass.update(camera,2,.65,null,false,bad),RangeError)
+  grass.dispose()
+})
