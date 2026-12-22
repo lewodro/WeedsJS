@@ -232,6 +232,22 @@ test('public template ranges and maps preserve the shader inputs',()=>{
   }
 })
 
+test('reef skin preserves wrapped pore and noise samples and fine mottling',()=>{
+  const {data,width,height}=getPlantMap('reefSkin')
+  assert.equal(width,128)
+  assert.equal(height,128)
+  const pixel=(x,y)=>{
+    const start=(y*width+x)*4
+    return Array.from(data.subarray(start,start+4))
+  }
+  // Opposite edges contribute to these texels even though the tile is sampled at pixel centres.
+  assert.deepEqual(pixel(127,1),[1,14,205,202])
+  assert.deepEqual(pixel(115,127),[1,2,72,119])
+  assert.deepEqual(pixel(127,127),[0,0,179,201])
+  // Rounding the noise grid to float32 moves this channel from 126 to 125.
+  assert.equal(pixel(98,56)[3],126)
+})
+
 test('growth, seasonal change and cuts do not leave stranded vertices',()=>{
   for(const species of Object.keys(plantCatalog)){
     for(const [growth,maturity] of [[0,0],[.27,.14],[.68,.7],[1,.99]]){
