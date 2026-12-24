@@ -686,6 +686,25 @@ scene.add(plantTrees(trees, [
 - **Light** · Leaf normals point out of the crown, so a tree shades as one body.
 - **Limits** · Trees do not sway and carry no fruit yet. Growing a full tree takes a moment, so do it once or in a worker.
 
+## Conifers
+
+The subpath `weedsjs/conifers` grows spruce, fir, larch and pine with real boughs and needle sprays that hold up from a metre away. The needles are a picture that is drawn in memory, so there is no image to load. See the [example page](../lab/trees.js) with `?view=conifers`.
+
+```js
+import { createNeedleTexture, growNeedleTree } from 'weedsjs/conifers'
+import { plantTrees } from 'weedsjs/trees'
+
+const needles = new THREE.MeshStandardMaterial({
+  vertexColors: true, color: new THREE.Color(2, 2, 2), map: createNeedleTexture('spruce'), alphaTest: 0.4, side: THREE.DoubleSide
+})
+scene.add(plantTrees([growNeedleTree('spruce', { seed: 3 })], [{ at: [0, 0, 0] }], { wood, leaves: needles }))
+```
+
+- **Forms** · `spruce`, `fir`, `larch` and `pine`, each with its own picture. Pass an object with the fields of `coniferForms.spruce` for your own, or change single ones with `{ form: { foot: 0.3 } }`. `height` and `spread` are metres.
+- **Detail** · `full` has 10,000 to 42,000 triangles, `mid` from about 14 m up to 8,000 and `low` from about 45 m 500 to 1,500. All three share the picture. `growConifer` remains the lightest choice for whole horizons and needs no texture.
+- **Picture** · `needlePixels(form, { size, seed, cutoff })` returns the same data without a texture. Smaller levels keep the coverage at `cutoff`, so distant trees do not thin out. Set `alphaTest` to the same value.
+- **Limits** · Conifers do not sway and carry no cones.
+
 ## Flowering shrubs
 
 The subpath `weedsjs/shrubs` grows garden shrubs, small flowering trees and heath. It returns `{ wood, leaves, nodes }` like `growTree`, so `plantTrees` places both. It runs on the CPU and needs only Three.js. See the [example page](../lab/shrubs.js).
