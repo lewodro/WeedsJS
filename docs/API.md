@@ -4,7 +4,7 @@
 
 [Plants](#individual-plant-geometry) · [Harvest](#harvest) · [Terrain](#terrain-and-fixed-roots) · [Woodland](#primeval-woodland) · [Stands](#distant-stands) · [Seasons](#seasonal-collection) · [Grass](#grass-settings) · [Crops](#crops) · [Vineyards](#vineyards) · [Biomes](#biomes) · [Flower strips](#flower-strips-and-habitat-masks) · [Surface](#surface-and-lighting) · [Growth](#growth-and-mowing) · [Wind](#shared-weather) · [Contact](#plant-contact) · [Performance](#costs-and-limits)
 
-[Individual geometry](#individual-plant-geometry) · [Scientific names](#scientific-names) · [Typed arrays](#buffers-for-another-renderer) · [Raw templates](#original-template-attributes) · [Mowing](#ground-cover-and-mowing) · [Ponds](#ponds-and-shallow-water) · [Formal gardens](#formal-gardens) · [Wall plants](#wall-plants) · [Moss and lichens](#moss-and-lichens)
+[Individual geometry](#individual-plant-geometry) · [Scientific names](#scientific-names) · [Typed arrays](#buffers-for-another-renderer) · [Raw templates](#original-template-attributes) · [Mowing](#ground-cover-and-mowing) · [Ponds](#ponds-and-shallow-water) · [Formal gardens](#formal-gardens) · [Trees](#orchard-and-woodland-trees) · [Wall plants](#wall-plants) · [Moss and lichens](#moss-and-lichens)
 
 ## Individual plant geometry
 
@@ -662,6 +662,27 @@ The [garden view](https://maxliebscher.github.io/WeedsJS/plants.html?site=formal
 | Mid | 38,132 | 7 | 4,735,344 |
 | Far | 8,528 | 7 | 952,200 |
 | Stand | 3,312 | 7 | 382,608 |
+
+## Orchard and woodland trees
+
+The subpath `weedsjs/trees` grows fruit trees, broad trees, poplars and shrubs with real branches and leaf blades, and light conifers for a whole wood. It runs on the CPU and needs only Three.js. See the [example page](../lab/trees.js).
+
+```js
+import * as THREE from 'three'
+import { growTree, growConifer, plantTrees } from 'weedsjs/trees'
+
+const wood = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 })
+const leaves = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.65, side: THREE.DoubleSide })
+const trees = [growTree('apple', { seed: 1 }), growTree('pear', { seed: 2 }), growConifer({ height: 19 })]
+scene.add(plantTrees(trees, [
+  { at: [0, 0, 0] }, { at: [6, 0, 0], tree: 1, turn: 1.2 }, { at: [20, 0, -30], tree: 2, scale: 1.1 }
+], { wood, leaves }))
+```
+
+- **Forms** · `apple`, `pear`, `cherry`, `broad`, `poplar` and `shrub`. Pass an object with the fields of `treeForms.apple` for your own, or change single ones with `{ form: { trunk: 1.2 } }`. `trunk`, `crown` and `centre` are metres.
+- **Detail** · Grow a few trees and place them often. `detail: 'low'` uses fewer twigs and larger leaves for trees beyond about 60 m. `density` thins the foliage, `density: 0` leaves a bare tree and `blossom` from 0 to 1 sets flowering twigs.
+- **Light** · Leaf normals point out of the crown, so a tree shades as one body.
+- **Limits** · Trees do not sway and carry no fruit yet. Growing a full tree takes a moment, so do it once or in a worker.
 
 ## Wall plants
 
