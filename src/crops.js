@@ -16,7 +16,7 @@ import {
 import {cellSeed,tileKeyFor,finite,positive,unit,fieldState,gustNode,centroid,pigment,maps,LeafMaterial,groundDetail,releaseGroundDetail} from './foliage.js'
 import {plantShape,cropProfiles,understoryProfiles} from './plants.js'
 import {tallGrassProfiles} from './stems.js'
-import {attachStraw,attachSunflowerDetail,attachLeafDetail,attachProduce,attachGardenLeaf,attachStorageDetail,attachPadDetail,attachPalmateDetail,attachStrapDetail} from './tissue.js'
+import {attachClimberDetail,attachStraw,attachSunflowerDetail,attachLeafDetail,attachProduce,attachGardenLeaf,attachStorageDetail,attachPadDetail,attachPalmateDetail,attachStrapDetail} from './tissue.js'
 import {wildPlantProfiles} from './species.js'
 export {cropProfiles,tallGrassProfiles,understoryProfiles,wildPlantProfiles}
 
@@ -202,8 +202,9 @@ function cropMaterial(name,profile,u,detail,mid,close,wide,prefilter,onSlope,sta
   }
   // A trailing shoot is exposed to the sky even below the soil line.
   const f=(profile.hanging?length(pos):pos.y).div(profile.height).saturate()
-  const height=size.mul(stage).mul(float(1).sub(stress.mul(.09)))
-  const open=mix(.25,1,smoothstep(0,.64,stage))
+  // A stake and its old wood never shrink. Only the shoots follow the clock.
+  const height=profile.stake?size:size.mul(stage).mul(float(1).sub(stress.mul(.09)))
+  const open=profile.stake?float(1):mix(.25,1,smoothstep(0,.64,stage))
   const baseWidth=keep.mul(size).mul(open)
   let width=baseWidth.mul(individual.mul(.35).add(1))
     .mul(far.mul(profile.spread??(maize||sunflower?.20:reeds?.37:flowers?.52:hay?.79:rape?.82:1.3)).add(1))
@@ -227,7 +228,8 @@ function cropMaterial(name,profile,u,detail,mid,close,wide,prefilter,onSlope,sta
   const load=force.add(naturalLean).add(delta.div(max(r,.04)).mul(push.mul(maize||sunflower?.53:reeds?.84:1.25)))
   let bend=rigid?vec2(0):load.div(float(1).add(dot(load,load).mul(.55)))
   // Staked shoots grip the pole. Only the free ends sweep through the wind.
-  if(profile.pole)bend=bend.mul(smoothstep(profile.pole,.193,length(pos.xz)))
+  const support=profile.pole??profile.stake
+  if(support)bend=bend.mul(smoothstep(support,.193,length(pos.xz)))
   // A cantilever profile keeps the stem planted. Extra movement starts at
   // the leaf attachment, so gusts don't detach grain, silks or flowers.
   const wave=sin(u.time.mul(3.54).add(habit.w.mul(6.28)).add(birth.mul(13)).sub(t.mul(2.4)))
@@ -414,7 +416,8 @@ function cropMaterial(name,profile,u,detail,mid,close,wide,prefilter,onSlope,sta
   if(name==='windrow')attachStraw(m,xz)
   if(sunflower)attachSunflowerDetail(m,organ,age,stage)
   let skin
-  if(pick)skin=attachProduce(m,organ,name)
+  if(name==='stakeVine')attachClimberDetail(m,organ,true)
+  else if(pick)skin=attachProduce(m,organ,name)
   else if(profile.pads&&name!=='pondweed')attachPadDetail(m,organ)
   else if(name==='beetroot'||name==='cabbage'||profile.gardenLeaf)attachGardenLeaf(m,organ,
     ['savoy','redCabbage','kale'].includes(name)?'cabbage':name)
@@ -630,7 +633,7 @@ function createStand(species,profile,options){
   bottom-=profile.height*.14
   if(onSlope){top+=radius*1.415;bottom-=radius*1.415}
   if(profile.drift)radius+=profile.drift
-  const contactBounds=u.contacts&&profile.kingdom!=='Animalia'&&!profile.floating&&!profile.pole&&!tied&&!windrow&&!underground?
+  const contactBounds=u.contacts&&profile.kingdom!=='Animalia'&&!profile.floating&&!profile.pole&&!profile.stake&&!tied&&!windrow&&!underground?
     {radius,top,bottom,reach:Math.hypot(radius,Math.max(top,-bottom))}:null
   const separate=options.leafSeparation===true&&profile.kingdom!=='Animalia'&&!profile.cereal&&!profile.floating&&!windrow&&!tied&&!reeds&&!hay&&!flowers
   const shade=pairs=>cropMaterial(species,profile,u,detail,mid,close,wide,options.prefilter!==false,
@@ -958,7 +961,7 @@ function createStand(species,profile,options){
     if(disposed)return
     const eye=state.update(camera,time,wind,contact,debug)
     if(lift&&remaining!==u.fruit.value){remaining=u.fruit.value;valid=false}
-    if(!inSeason(profile,state.season)||(u.growth.value===0&&!profile.basal)||lift&&remaining===0){
+    if(!inSeason(profile,state.season)||(u.growth.value===0&&!profile.basal&&!profile.stake)||lift&&remaining===0){
       for(const page of pages)page.mesh.visible=false
       valid=false
       return
