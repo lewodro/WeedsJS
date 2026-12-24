@@ -150,8 +150,29 @@ function foliage(nodes, f, r, { density = 1, blossom = 0, blossomColour = 0xf4ef
   return build(pos, nor, uv, col)
 }
 
+// Distant crown: broad sprigs along the same twigs, darker inside, with a tapered stem and a few limbs.
+function distant(nodes, f, r, density) {
+  const pos = [], nor = [], uv = [], col = [], tones = f.green.map(g => new THREE.Color(g)), twigs = nodes.filter(n => n.parent >= 0 && n.radius < f.tip * 2.6 && n.p.y > 0.2)
+  const middle = twigs.reduce((a, n) => a.add(n.p), new THREE.Vector3()).divideScalar(twigs.length), size = Math.cbrt(f.crown[0] * f.crown[1] * f.crown[2]), n = new THREE.Vector3(), c = new THREE.Color(), v = new THREE.Vector3()
+  const depth = p => Math.hypot((p.x - middle.x) / f.crown[0], (p.y - middle.y) / f.crown[1], (p.z - middle.z) / f.crown[2]), count = Math.round(290 * density)
+  for (let i = 0; i < count; i++) {
+    const twig = twigs[Math.floor((i + r()) / count * twigs.length)], o = nodes[twig.parent].p.clone().lerp(twig.p, r()), y = new THREE.Vector3(r.range(-1, 1), r.range(-0.5, 0.9), r.range(-1, 1)).normalize(), l = size * r.range(0.2, 0.34), w = l * r.range(0.32, 0.46)
+    o.addScaledVector(y, -l * 0.3); n.copy(o).sub(middle).normalize()
+    // Faces turn towards the outside, so that few of them are seen on edge.
+    const x = new THREE.Vector3(r.range(-1, 1), r.range(-1, 1), r.range(-1, 1)).multiplyScalar(0.7).add(n).cross(y).normalize(), k = r.range(0.75, 1.2) * Math.min(1.1, 0.55 + 0.5 * depth(o)); n.y += 0.4; n.normalize(); c.copy(r.pick(tones))
+    const a = r.range(0.3, 0.5), b = r.range(0.45, 0.7), cup = l * 0.16, z = new THREE.Vector3().crossVectors(x, y), q = [[0, 0, 0], [w, l * a, cup], [0, l, 0], [-w, l * b, cup]]
+    for (const e of [0, 1, 2, 0, 2, 3]) { const [u, t, h] = q[e]; v.copy(o).addScaledVector(x, u).addScaledVector(y, t).addScaledVector(z, h); pos.push(v.x, v.y, v.z); nor.push(n.x, n.y, n.z); uv.push(u, t); const g = k * (e ? 1 : 0.7); col.push(c.r * g, c.g * g, c.b * g) }
+  }
+  const wood = { pos: [], nor: [], uv: [], col: [] }, bark = new THREE.Color(f.bark), girth = Math.max(...nodes.map(k => k.radius))
+  const rod = (a, b, ra, rb) => { const y = b.clone().sub(a).normalize(), x = new THREE.Vector3(Math.abs(y.x) < 0.9 ? 1 : 0, 0, Math.abs(y.x) < 0.9 ? 0 : 1).cross(y).normalize(), z = new THREE.Vector3().crossVectors(x, y); for (let i = 0; i < 5; i++) { const O = j => x.clone().multiplyScalar(Math.cos(j * 1.25664)).addScaledVector(z, -Math.sin(j * 1.25664)), A = O(i), B = O(i + 1); for (const [q, e, w] of [[A, a, ra], [B, b, rb], [A, b, rb], [A, a, ra], [B, a, ra], [B, b, rb]]) { wood.pos.push(e.x + q.x * w, e.y + q.y * w, e.z + q.z * w); wood.nor.push(q.x, q.y, q.z); wood.uv.push(0, e.y); wood.col.push(bark.r, bark.g, bark.b) } } }
+  const foot = new THREE.Vector3(0, -0.1, 0), fork = new THREE.Vector3(middle.x * 0.4, Math.max(f.trunk, 0.1), middle.z * 0.4)
+  rod(foot, fork, girth, girth * 0.7); for (let i = 0; i < 4; i++) rod(fork, twigs[Math.floor((i + 0.5) / 4 * twigs.length)].p, girth * 0.55, girth * 0.15); if (f.leader) rod(fork, new THREE.Vector3(middle.x, f.leader, middle.z), girth * 0.7, girth * 0.2)
+  return { wood: build(wood.pos, wood.nor, wood.uv, wood.col), leaves: build(pos, nor, uv, col) }
+}
+
 /**
  * Grows one tree towards points spread through its crown. Returns `{ wood, leaves, nodes }`, two geometries with vertex colours.
+ * `detail` is `full`, `low` beyond about 60 m or `far` for whole landscapes: under 700 triangles with the same outline, without blossom.
  * `form` is a key of `treeForms` or an object with the same fields, `options.form` changes single fields.
  */
 export function growTree(form = 'apple', { seed = 1, density = 1, blossom = 0, blossomColour, form: changes, detail = 'full' } = {}) {
@@ -159,10 +180,12 @@ export function growTree(form = 'apple', { seed = 1, density = 1, blossom = 0, b
   for (const [k, v] of Object.entries({ density, blossom })) if (!(v >= 0) || !Number.isFinite(v)) throw new RangeError(k + ' must be zero or more')
   const f = { ...(typeof form === 'string' ? treeForms[form] : form) }
   // Fewer, larger leaves on fewer twigs keep the same outline and shade.
-  if (detail === 'low') Object.assign(f, { points: Math.round(f.points * 0.3), step: f.step * 1.8, reach: f.reach * 1.6, kill: f.kill * 1.7, tip: f.tip * 2.2, clusters: Math.round(f.clusters * 0.45), leaf: f.leaf.map(v => v * 3) })
+  if (!['full', 'mid', 'low', 'far'].includes(detail)) throw new RangeError('Unknown tree detail: ' + detail)
   if (detail === 'mid') Object.assign(f, { points: Math.round(f.points * 0.6), step: f.step * 1.3, reach: f.reach * 1.25, kill: f.kill * 1.25, tip: f.tip * 1.5, clusters: Math.round(f.clusters * 0.62), leaf: f.leaf.map(v => v * 1.8) })
+  else if (detail !== 'full') Object.assign(f, { points: Math.round(f.points * 0.3), step: f.step * 1.8, reach: f.reach * 1.6, kill: f.kill * 1.7, tip: f.tip * 2.2, clusters: Math.round(f.clusters * 0.45), leaf: f.leaf.map(v => v * 3) })
   Object.assign(f, changes)
   const r = stream(seed * 7919 + 13), nodes = skeleton(f, r)
+  if (detail === 'far') return { ...distant(nodes, f, r, density), nodes: nodes.length }
   return { wood: limbs(nodes, f), leaves: foliage(nodes, f, r, { density, blossom, blossomColour }), nodes: nodes.length }
 }
 
@@ -223,7 +246,7 @@ export function growConifer({ seed = 1, height = 18, spread = 2.5, whorls = 15, 
 export function growCypress({ seed = 1, height = 14, spread = 1.15, foot = 0.5, ragged = 0.5, detail = 'full', green = [0x2c3d24, 0x36482a, 0x24331f, 0x3f4f2e] } = {}) {
   for (const [k, v] of Object.entries({ height, spread })) if (!(v > 0) || !Number.isFinite(v)) throw new RangeError(k + ' must be more than zero')
   if (!(foot >= 0 && foot < height)) throw new RangeError('foot must lie between zero and the height')
-  const r = stream(seed * 6151 + 5), low = detail === 'low', pos = [], nor = [], col = [], tones = green.map(g => new THREE.Color(g)), c = new THREE.Color()
+  const r = stream(seed * 6151 + 5), far = detail === 'far', low = far || detail === 'low', pos = [], nor = [], col = [], tones = green.map(g => new THREE.Color(g)), c = new THREE.Color()
   // Few strong limbs run up the column and leave shallow furrows between them.
   const ribs = Array.from({ length: 7 }, () => ({ a: r() * 6.28, twist: r.range(-0.35, 0.35), k: r.range(0.1, 0.24) }))
   const crown = height - foot
@@ -236,14 +259,14 @@ export function growCypress({ seed = 1, height = 14, spread = 1.15, foot = 0.5, 
   const put = (p, n, k) => { pos.push(p.x, p.y, p.z); nor.push(n.x, n.y, n.z); col.push(c.r * k, c.g * k, c.b * k) }
   const at = (t, a, k) => { const q = radius(t, a) * k; return new THREE.Vector3(Math.cos(a) * q, foot + t * crown, Math.sin(a) * q) }
   // Dark core, so that no daylight shows through.
-  const rings = low ? 8 : 18, sides = low ? 7 : 12
+  const rings = far ? 6 : low ? 8 : 18, sides = far ? 6 : low ? 7 : 12
   c.copy(tones[2]).multiplyScalar(0.55)
   for (let j = 0; j < rings; j++) for (let i = 0; i < sides; i++) {
     const P = (u, v) => at(v / rings, u / sides * 6.2832, 0.8), q = [P(i, j), P(i, j + 1), P(i + 1, j + 1), P(i + 1, j)]
     for (const k of [0, 1, 2, 0, 2, 3]) put(q[k], new THREE.Vector3(q[k].x, spread * 0.3, q[k].z).normalize(), 1)
   }
   // Sprays: pointed blades in pairs, pressed to the column, tips standing free.
-  const count = Math.round((low ? 70 : 420) * crown * Math.sqrt(spread)), size = low ? 2.1 : 1, side = new THREE.Vector3(), up = new THREE.Vector3(), out = new THREE.Vector3(), n = new THREE.Vector3()
+  const count = Math.round((far ? 9 : low ? 70 : 420) * crown * Math.sqrt(spread)), size = far ? 3.6 : low ? 2.1 : 1, side = new THREE.Vector3(), up = new THREE.Vector3(), out = new THREE.Vector3(), n = new THREE.Vector3()
   for (let i = 0; i < count; i++) {
     const t = r() ** 1.12 * 0.985, a = r() * 6.2832, o = at(t, a, r.range(0.76, 1)), l = size * r.range(0.2, 0.46) * (1 - t * 0.35), w = l * r.range(0.13, 0.2)
     out.set(Math.cos(a), 0, Math.sin(a)); side.set(-out.z, 0, out.x)

@@ -3,8 +3,9 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js'
 import {growConifer,growCypress,growTree,plantTrees} from '../src/trees.js'
 
+// `?view=far` sets the light level for distant trees beside the middle one, near by and 120 m away.
 // Two orchard rows, a poplar, a broad tree, a row of cypresses and the edge of a pine wood.
-const scene=new THREE.Scene(),renderer=new THREE.WebGLRenderer({antialias:true}),near=new URLSearchParams(location.search).get('view')==='near'
+const scene=new THREE.Scene(),renderer=new THREE.WebGLRenderer({antialias:true}),view=new URLSearchParams(location.search).get('view'),near=view==='near'
 scene.background=new THREE.Color(0xc3d2dc);scene.fog=new THREE.Fog(0xc3d2dc,60,190)
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.toneMapping=THREE.NeutralToneMapping
 document.body.append(renderer.domElement)
@@ -25,6 +26,15 @@ const columns=[1,2,3].map(seed=>growCypress({seed,height:11+seed,spread:1+.1*see
 scene.add(plantTrees(columns,Array.from({length:7},(_,i)=>({at:[-26+i*3.1,0,-19-(i%2)],tree:i%3,turn:i*2.1,scale:.9+.05*(i%4)})),materials))
 const camera=new THREE.PerspectiveCamera(near?38:36,1,.1,400),controls=new OrbitControls(camera,renderer.domElement)
 if(near){camera.position.set(4,1.7,6);controls.target.set(7.4,3.1,-1)}else{camera.position.set(-4,5.5,33);controls.target.set(-1,5,-6)}
+if(view==='far'){
+  scene.clear();scene.add(sun,new THREE.HemisphereLight(0xdfeaf5,0x8f9a62,2.3),ground)
+  const kinds=['apple','pear','cherry','broad','poplar','shrub']
+  for(const [row,detail] of ['low','far'].entries()){
+    const set=kinds.map(k=>growTree(k,{seed:3,detail})).concat(growCypress({seed:3,height:12,detail}))
+    scene.add(plantTrees(set,set.flatMap((_,i)=>[{at:[-27+i*9,0,row*-14],tree:i},{at:[-24+row*28+(i%4)*7,0,-120-i*3],tree:i}]),materials))
+  }
+  camera.position.set(0,7,42);controls.target.set(0,5,-20)
+}
 controls.update()
 const draw=()=>renderer.render(scene,camera),fit=()=>{renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();draw()}
 controls.addEventListener('change',draw);addEventListener('resize',fit);fit()

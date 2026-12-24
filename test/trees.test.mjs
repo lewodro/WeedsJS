@@ -49,3 +49,15 @@ test('a cypress is a slim closed column with a light version',()=>{
   assert.equal(of(2),of(2));assert.notEqual(of(2),of(5))
   assert.throws(()=>growCypress({height:0}),RangeError);assert.throws(()=>growCypress({foot:99}),RangeError)
 })
+test('far trees keep the outline with a few hundred triangles',()=>{
+  for(const name of Object.keys(treeForms)){
+    const low=growTree(name,{seed:4,detail:'low'}),far=growTree(name,{seed:4,detail:'far'}),a=box(low.leaves),b=box(far.leaves)
+    for(const g of [far.wood,far.leaves])for(const v of Object.values(g.attributes))assert.ok(v.count>0&&v.array.every(Number.isFinite),name)
+    assert.ok(triangles(far)<700&&triangles(far)<triangles(low)*.35,name+' '+triangles(far))
+    for(const k of ['x','y','z'])assert.ok(Math.abs(b.max[k]-a.max[k])<(a.max[k]-a.min[k])*.22,name+' '+k+' '+b.max[k]+' '+a.max[k])
+    assert.ok(box(far.wood).min.y<0,name+' foot')
+  }
+  assert.equal(growTree('apple',{seed:4,detail:'far',density:0}).leaves.attributes.position.count,0)
+  assert.throws(()=>growTree('apple',{detail:'tiny'}),/Unknown tree detail/)
+  const c=growCypress({height:12,detail:'far'});assert.ok(triangles(c)<620,'cypress '+triangles(c));assert.ok(Math.abs(box(c.leaves).max.y-12)<1.2)
+})
