@@ -77,7 +77,7 @@ export function skeleton(f, r) {
 }
 
 export function limbs(nodes, f) {
-  const pos = [], nor = [], uv = [], col = [], c = new THREE.Color(f.bark), x = new THREE.Vector3(), z = new THREE.Vector3()
+  const pos = [], nor = [], uv = [], col = [], c = new THREE.Color(f.bark), flakes = f.flakes?.map(k => new THREE.Color(k)), bark = c.clone(), x = new THREE.Vector3(), z = new THREE.Vector3()
   const ringAt = (n, d, sides) => {
     x.set(1, 0, 0).addScaledVector(d, -d.x); if (x.lengthSq() < 0.05) x.set(0, 0, 1).addScaledVector(d, -d.z)
     x.normalize(); z.crossVectors(x, d)
@@ -90,8 +90,10 @@ export function limbs(nodes, f) {
     if (n.parent < 0) return
     const a = nodes[n.parent], sides = n.radius > 0.05 ? 10 : n.radius > 0.02 ? 6 : 4, thin = a.radius > n.radius * 1.9 ? { ...a, radius: n.radius * 1.25 } : a
     const A = ringAt(thin, a.parent < 0 ? n.dir : a.dir, sides), B = ringAt(n, n.dir, sides)
+    // Bark that peels in plates shows several colours side by side.
+    const tone = i => { const h = Math.abs(Math.sin(Math.floor(i / 2 + n.p.y * 1.7) * 12.9898 + Math.floor(n.p.y * 2.3 + i * 0.37) * 78.233)) * 43758.5453 % 1; return h < 0.3 ? bark : flakes[Math.floor((h - 0.3) / 0.7001 * flakes.length)] }
     for (let i = 0; i < sides; i++) for (const [q, v] of [[A[i], 0], [A[i + 1], 0], [B[i + 1], 1], [A[i], 0], [B[i + 1], 1], [B[i], 1]]) {
-      pos.push(...q.p.toArray()); nor.push(...q.o.toArray()); uv.push(q.u * Math.max(0.15, n.radius * 6), q.p.y * 1.0); const k = 0.85 + 0.15 * v; col.push(c.r * k, c.g * k, c.b * k)
+      if (flakes) c.copy(tone(i)); pos.push(...q.p.toArray()); nor.push(...q.o.toArray()); uv.push(q.u * Math.max(0.15, n.radius * 6), q.p.y * 1.0); const k = 0.85 + 0.15 * v; col.push(c.r * k, c.g * k, c.b * k)
     }
   })
   return build(pos, nor, uv, col)

@@ -2,12 +2,14 @@
 import * as THREE from 'three'
 import { build, limbs, skeleton, stream } from './branching.js'
 
-/** Lengths in metres. `points` and `step` set how fine the branches are, `clusters` how dense the leaves. */
+/** Lengths in metres. `lobes` cuts the blades like those of plane or maple, `flakes` are the colours under peeling bark.
+ * `points` and `step` set how fine the branches are, `clusters` how dense the leaves. */
 export const treeForms = {
   apple: { trunk: 1.7, crown: [2.7, 1.9, 2.7], centre: 3.5, points: 520, step: 0.2, reach: 1.1, kill: 0.36, crook: 0.35, leaf: [0.125, 0.08], clusters: 18, green: [0x55702c, 0x68823a, 0x4a6428], bark: 0x5d5244, tip: 0.007, fruit: { size: 0.036, long: 0.92, colour: [0xa8342a, 0xc9a23c, 0x8f9e3a] } },
   pear: { trunk: 1.9, crown: [2.1, 3.0, 2.1], centre: 4.9, points: 560, step: 0.22, reach: 1.2, kill: 0.38, crook: 0.22, leaf: [0.115, 0.075], clusters: 18, green: [0x4c6b2c, 0x5d7d37, 0x42592a], bark: 0x54493d, tip: 0.007, fruit: { size: 0.033, long: 1.45, neck: 0.55, colour: [0xa9a043, 0xb98f3d] } },
   cherry: { trunk: 2.0, crown: [3.0, 2.6, 3.0], centre: 4.9, points: 600, step: 0.24, reach: 1.3, kill: 0.42, crook: 0.2, leaf: [0.15, 0.08], clusters: 17, green: [0x46622b, 0x557334, 0x3a5325], bark: 0x5a4238, tip: 0.008, fruit: { size: 0.012, long: 0.95, colour: [0x7c1420, 0x9a1f24], bunch: 3 } },
   broad: { trunk: 2.6, crown: [4.6, 4.4, 4.6], centre: 7.0, points: 900, step: 0.36, reach: 2.0, kill: 0.62, crook: 0.22, leaf: [0.21, 0.16], clusters: 15, green: [0x3f5c28, 0x4d6c30, 0x344d24], bark: 0x5a5146, tip: 0.012 },
+  plane: { trunk: 3.6, crown: [5.0, 5.8, 5.0], centre: 10.4, points: 1000, step: 0.42, reach: 2.3, kill: 0.72, crook: 0.26, leaf: [0.24, 0.27], lobes: 5, clusters: 14, green: [0x4f6b30, 0x5e7c3a, 0x425b2a], bark: 0x8d8571, flakes: [0xb9b293, 0xa39b80, 0x777261, 0xcac3a6], tip: 0.013 },
   umbrellaPine: { trunk: 8.6, crown: [5.2, 1.6, 5.2], centre: 11.2, points: 1000, step: 0.4, reach: 2.2, kill: 0.6, crook: 0.14, leaf: [0.34, 0.075], clusters: 48, green: [0x3c5a30, 0x48683a, 0x314b28], bark: 0x6d5140, tip: 0.012 },
   poplar: { trunk: 1.4, crown: [1.7, 9.5, 1.7], centre: 11, points: 900, step: 0.4, reach: 1.9, kill: 0.55, crook: 0.08, leaf: [0.17, 0.15], clusters: 16, green: [0x40592c, 0x4f6a34, 0x354c27], bark: 0x5c5648, tip: 0.012, up: 0.55, leader: 17 },
   citrus: { trunk: 0.95, crown: [0.56, 0.5, 0.56], centre: 1.5, points: 420, step: 0.07, reach: 0.38, kill: 0.115, crook: 0.3, leaf: [0.078, 0.042], clusters: 9, green: [0x2f4f1f, 0x3b5f26, 0x28431b], bark: 0x5f5a48, tip: 0.0028, fruit: { size: 0.036, long: 0.96, colour: [0xd9821f, 0xe0972b, 0xcf6f1a] } },
@@ -42,6 +44,13 @@ function foliage(nodes, f, r, { density = 1, blossom = 0, blossomColour = 0xf4ef
         continue
       }
       const c = r.pick(greens).clone().multiplyScalar(k), l = L * r.range(0.7, 1.15), w = W * r.range(0.8, 1.1) / 2, cup = w * 0.45, d = c.clone().multiplyScalar(0.9)
+      if (f.lobes) {
+        // Pointed lobes round the end of the stalk, the middle one longest, with bays between them.
+        const m = f.lobes, rim = [[0, 0, 0]], at = (a, d) => [Math.sin(a) * d * w * 2, l * 0.3 + Math.cos(a) * d * l * 0.7, -cup * d * d * 0.8]
+        for (let e = 0; e < m; e++) { const a = (e / (m - 1) - 0.5) * 3.7; if (e) rim.push(at(a - 1.85 / (m - 1), 0.52)); rim.push(at(a, 1 - 0.13 * Math.abs(a))) }
+        for (let e = 0; e < rim.length; e++) for (const t of [[0, l * 0.3, 0], rim[(e + 1) % rim.length], rim[e]]) push(o, ...t, e % 2 ? c : d, nn)
+        continue
+      }
       for (const s of [-1, 1]) {
         const tri = [[0, 0, 0], [s * w * 0.8, l * 0.28, cup], [s * w, l * 0.55, cup], [0, 0, 0], [s * w, l * 0.55, cup], [0, l, -l * 0.12]]
         for (const t of tri) push(o, ...t, s > 0 ? c : d, nn)
@@ -112,9 +121,10 @@ export function growTree(form = 'apple', { seed = 1, density = 1, blossom = 0, b
   const f = { ...(typeof form === 'string' ? treeForms[form] : form) }
   // Fewer, larger leaves on fewer twigs keep the same outline and shade.
   if (!['full', 'mid', 'low', 'far'].includes(detail)) throw new RangeError('Unknown tree detail: ' + detail)
-  if (detail === 'mid') Object.assign(f, { points: Math.round(f.points * 0.6), step: f.step * 1.3, reach: f.reach * 1.25, kill: f.kill * 1.25, tip: f.tip * 1.5, clusters: Math.round(f.clusters * 0.62), leaf: f.leaf.map(v => v * 1.8) })
-  else if (detail !== 'full') Object.assign(f, { points: Math.round(f.points * 0.3), step: f.step * 1.8, reach: f.reach * 1.6, kill: f.kill * 1.7, tip: f.tip * 2.2, clusters: Math.round(f.clusters * 0.45), leaf: f.leaf.map(v => v * 3) })
+  if (detail === 'mid') Object.assign(f, { points: Math.round(f.points * 0.6), step: f.step * 1.3, reach: f.reach * 1.25, kill: f.kill * 1.25, tip: f.tip * 1.5, clusters: Math.round(f.clusters * 0.62), leaf: f.leaf.map(v => v * 1.8), ...(f.lobes && { lobes: 3 }) })
+  else if (detail !== 'full') Object.assign(f, { points: Math.round(f.points * 0.3), step: f.step * 1.8, reach: f.reach * 1.6, kill: f.kill * 1.7, tip: f.tip * 2.2, clusters: Math.round(f.clusters * 0.45), leaf: f.leaf.map(v => v * 3), ...(f.lobes && { lobes: 3 }) })
   Object.assign(f, changes)
+  if (f.lobes && !(Number.isInteger(f.lobes) && f.lobes > 1)) throw new RangeError('lobes must be a whole number above one')
   if (fruit && !f.fruit) throw new RangeError('This tree form bears no fruit')
   const r = stream(seed * 7919 + 13), nodes = skeleton(f, r)
   if (detail === 'far') return { ...distant(nodes, f, r, density), nodes: nodes.length }
