@@ -51,7 +51,7 @@ Plants use local meters with Y pointing up. Roots default to the origin. A wall 
 | Winter margins | `teasel`, `thistle`, `dryStems` |
 | Primeval woodland | `ostrichFern`, `bracken`, `royalFern`, `butterbur`, `giantHorsetail`, `hartsTongue` |
 | Low cover | `whiteClover`, `daisy`, `plantain`, `dandelion` |
-| Clipped hedges | `boxHedge`, `yewHedge` |
+| Clipped hedges | `boxHedge`, `yewHedge`, `hornbeamHedge` |
 | Wall climbers | `ivy`, `bostonIvy`, `virginiaCreeper`, `honeysuckle`, `clematis`, `houseVine`, `climbingRose` |
 | Masonry joints | `stonecrop`, `wallFern` |
 | Field margins | `wildCarrot`, `chicory`, `bugloss`, `mullein`, `yarrow` |
@@ -78,7 +78,7 @@ const { scientificName, nameScope } = plantTaxa.ivy  // Hedera helix, species
 const reference = plantTaxa.cushionMoss            // Leucobryum glaucum, reference
 ```
 
-Both `weedsjs` and `weedsjs/geometry` export the read-only `plantTaxa` map. It covers the 180 entries in `plantCatalog` and the six presets in `surfaceProfiles`. The two fields also appear on each profile, plant template, plant or stand data object, and the `userData` of baked geometries. In mixed flower and reed stands, inspect each mesh. For surface cover, inspect the individual tuft batches in `getSurfaceData(...).tufts`. A mixed layer has no single scientific name.
+Both `weedsjs` and `weedsjs/geometry` export the read-only `plantTaxa` map. It covers the 181 entries in `plantCatalog` and the six presets in `surfaceProfiles`. The two fields also appear on each profile, plant template, plant or stand data object, and the `userData` of baked geometries. In mixed flower and reed stands, inspect each mesh. For surface cover, inspect the individual tuft batches in `getSurfaceData(...).tufts`. A mixed layer has no single scientific name.
 
 | `nameScope` | What the name describes |
 | --- | --- |
@@ -114,7 +114,7 @@ const detail = plant.material.map ? getPlantMap(plant.material.map) : null
 | `index` | Uint16 or Uint32 triangle indices. Element counts are given by `components` for the vertex channels. |
 | `bounds` | `min` and `max` triples covering only referenced vertices. Fully absent geometry has empty arrays and zero bounds. |
 
-`material` includes the color space, two-sided flag, roughness, metalness and optional detail map key. `getPlantMap('tissue')`, `getPlantMap('vine')`, `getPlantMap('boxHedge')` and `getPlantMap('yewHedge')` generate 256 × 256 linear RGBA data on demand. The 128 × 128 `pad` map packs flecks, radial veins, petal folds and the leaf rim. Two 192 × 192 maps cover broad woodland leaves. `palmate` packs veins, rib relief, mottling and a rim mask for butterbur. `strap` packs veins, rib relief, underside spore stripes and a rim mask for hart’s-tongue fern. For both, sample the leaf UVs with clamped edges and mipmaps. Use the blue channel of `strap` only on back faces. The returned record includes channel labels, wrap mode, dimensions and pixel bytes. These are detail masks. Use vertex colors as the base color. Cache one copy of each required map in your asset manager.
+`material` includes the color space, two-sided flag, roughness, metalness and optional detail map key. `getPlantMap('tissue')`, `getPlantMap('vine')`, `getPlantMap('boxHedge')`, `getPlantMap('yewHedge')` and `getPlantMap('hornbeamHedge')` generate 256 × 256 linear RGBA data on demand. The 128 × 128 `pad` map packs flecks, radial veins, petal folds and the leaf rim. Two 192 × 192 maps cover broad woodland leaves. `palmate` packs veins, rib relief, mottling and a rim mask for butterbur. `strap` packs veins, rib relief, underside spore stripes and a rim mask for hart’s-tongue fern. For both, sample the leaf UVs with clamped edges and mipmaps. Use the blue channel of `strap` only on back faces. The returned record includes channel labels, wrap mode, dimensions and pixel bytes. These are detail masks. Use vertex colors as the base color. Cache one copy of each required map in your asset manager.
 
 ### Original template attributes
 
@@ -605,7 +605,8 @@ console.log(plan.length, plan.spans[0].key, ring.spans[0].bounds, piece.index.le
 - **Corners** · `cornerRadius` measures the centerline radius. The default is 0.84 times the width. The planner shortens fillets to fit the adjoining runs and uses a miter for tight corners or zero radius. Allow space for both sides of a return. Split paths that cross, reverse or have too little room for their width.
 - **Terrain** · Pass `heightAt` or `surfaceAt` to sample the center and both sides of a run at construction. The crown follows the center elevation. Use one plan for all tiers. A ball or cone uses one height at its center.
 - **Editing** · Replan after a change. Match unchanged spans by `key`, since `index` can move when adding a gap. Each span carries a source `segment`, `kind` and conservative local `bounds` with `min` and `max` triples. The mesh exposes `spans` on the data or `geometry.userData`. Its `start` and `count` refer to the index array. Bake one span with `{ plan, span: index }` for independent updates, or draw the whole path as one mesh.
-- **Forms** · `boxHedge` defaults to 0.51 m wide and 0.54 m high. `yewHedge` defaults to 0.76 m wide and 1.55 m high. Choose `shape: 'ball'` or `'cone'` with `center: [x, z]` and `width` as the diameter. Omit the path and gaps for these forms.
+- **Forms** · `boxHedge` defaults to 0.51 m wide and 0.54 m high. `yewHedge` defaults to 0.76 m wide and 1.55 m high. `hornbeamHedge` defaults to 0.85 m wide and 1.4 m high. Choose `shape: 'ball'` or `'cone'` with `center: [x, z]` and `width` as the diameter. Omit the path and gaps for these forms.
+- **Loose hedges** · `looseness` from 0 to 1 lets the sides and the crest of a run swell, as on a garden or field hedge that is cut by hand once a year. It only takes growth away, so `width` and `height` remain the outer size. Box and yew default to 0, hornbeam to 0.5. In autumn and winter hornbeam turns russet and keeps its dry leaves.
 - **Standards** · Add `stem` in meters to lift a ball or cone onto a clear trunk, as in `{ shape: 'ball', width: 0.5, stem: 0.9 }`. `height` then measures from the ground to the top of the crown and defaults to the stem plus the free crown height. Try it in the [plant viewer](https://maxliebscher.github.io/WeedsJS/plants.html?species=boxHedge&shape=ball&stem=0.9).
 
 The animated renderer takes the same layout or prepared plan. Attach each group, update it with the host camera and elapsed seconds, then call `dispose()` on removal.
@@ -624,7 +625,7 @@ cone.update(camera, seconds, 0.45)
 
 Each hedge keeps an opaque core and only moves its outer leaves. `setGrowth` and `setHeight` scale the crown above the ground. `setConditions` controls wetness, drought, season and maturity. Automatic selection uses the distance to the local bounds and builds each mesh on first use. A fixed `lod` overrides that selection. Use separate spans for a long path that runs past the camera.
 
-For custom materials, the core has organ ID 0. Sample the repeating `getPlantMap(species)` at `uv * 1.63` with mipmaps. Its red channel carries the leaf relief. Subtract the tile mean (0.63 for box, 0.67 for yew), multiply by 1.48 and add 1 to modulate linear color. The fringe and the bark of a standard have ID 1 and use their own vertex color. The raw template stores ground elevation in `organ.w` and the leaf pivot in `hinge.xyz`.
+For custom materials, the core has organ ID 0. Sample the repeating `getPlantMap(species)` at `uv * 1.63` with mipmaps. Its red channel carries the leaf relief. Subtract the tile mean (0.63 for box, 0.67 for yew, 0.7 for hornbeam), multiply by 1.48 and add 1 to modulate linear color. The fringe and the bark of a standard have ID 1 and use their own vertex color. The raw template stores ground elevation in `organ.w` and the leaf pivot in `hinge.xyz`.
 
 ### Climbing roses
 

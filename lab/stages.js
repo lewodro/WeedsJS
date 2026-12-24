@@ -1,7 +1,7 @@
 import * as T from 'three/webgpu'
 import {attribute,frontFacing,normalGeometry,positionLocal,mix,texture,positionWorld,cameraViewMatrix,cameraPosition,uniform,
   dot,vec2,vec3,vec4,float,fwidth,smoothstep as fadeBetween,cos,sin,normalize,reflect} from 'three/tsl'
-import {plantCatalog,createBiome,createVineyard,windowBoxLayout,createWallPlant,createPlantGeometry,getPlantMap,random} from 'weedsjs'
+import {plantCatalog,hedgeProfiles,createBiome,createVineyard,windowBoxLayout,createWallPlant,createPlantGeometry,getPlantMap,random} from 'weedsjs'
 
 import {gardenLeafTint,produceFinish,attachStorageDetail,climberTint} from '../src/tissue.js'
 import {buildGarden,gardenViews} from './garden.js'
@@ -428,7 +428,7 @@ export function buildSpecimen(species,opts){
       const petal=part.equal(3).select(.87,0)
       mat.colorNode=vec3(dot(sample.gb.mul(2).sub(1),vec2(blade,petal)).add(1))
     }else if(hedge){
-      const depth=sample.r.sub(species==='yewHedge'?.67:.63).mul(1.48).add(1)
+      const depth=sample.r.sub(hedgeProfiles[species].tile??.63).mul(1.48).add(1)
       mat.colorNode=vec3(mix(depth,float(1),part))
     }else{
       const leaf=part.equal(1).select(1,0)

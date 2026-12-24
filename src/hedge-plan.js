@@ -6,11 +6,25 @@ export const hedgeProfiles=namedProfiles({
   boxHedge:Object.freeze({label:'Box hedge',height:.54,width:.51,green:0x426326,tips:0x88aa42,
     shade:0x1e391b,detail:3.1,mid:7.8,standAt:14,evergreen:true}),
   yewHedge:Object.freeze({label:'Yew hedge',height:1.55,width:.76,green:0x215136,tips:0x67934a,
-    shade:0x102e21,detail:3.7,mid:9.4,standAt:18,evergreen:true})
+    shade:0x102e21,detail:3.7,mid:9.4,standAt:18,evergreen:true,tile:.67}),
+  // Deciduous, but clipped hornbeam keeps its dry leaves through the winter.
+  hornbeamHedge:Object.freeze({label:'Hornbeam hedge',height:1.4,width:.85,green:0x47641f,tips:0x8dab45,
+    shade:0x2b3418,detail:4.2,mid:12,standAt:24,looseness:.5,tile:.7,turn:.86})
 })
 
 export function fringeDepth({species,width,height,stem=0}){
-  return Math.min(species==='yewHedge'?.038:.032,(height-stem)*.097,width*.115)
+  return Math.min(species==='yewHedge'?.038:species==='hornbeamHedge'?.074:.032,(height-stem)*.097,width*.115)
+}
+
+const tau=Math.PI*2
+// Slow swells of an unevenly cut hedge. They only take growth away, so the
+// nominal width and height still bound the plant. Depends on place alone,
+// which keeps neighbouring spans and detail tiers together.
+export function hedgeSwell(plan,x,z,side){
+  if(!plan.looseness)return 1
+  const p=plan.seed*.7+plan.variant*1.9+side*2.6
+  const wave=.5+.23*Math.sin(x*tau/2.3+z*tau/3.1+p)+.17*Math.sin(z*tau/1.7-x*tau/1.9+p*1.7)+.1*Math.sin((x+z)*tau/.83+p*2.3)
+  return 1-plan.looseness*(side?.34:.24)*wave
 }
 
 const epsilon=1e-6
@@ -123,6 +137,7 @@ function signature(span,plan){
   }
   const form=[plan.species,plan.shape,plan.width,plan.height,+startCap,+endCap,hash>>>0]
   if(plan.stem)form.push(plan.stem)
+  if(plan.looseness)form.push('loose',plan.looseness)
   return form.join(':')
 }
 
@@ -140,11 +155,14 @@ export function getHedgePlan(options={}){
   if(stem<0||stem&&!free)throw new RangeError('stem needs a ball or cone and must be nonnegative')
   const height=positive(options.height??(free?stem+width*(shape==='ball'?1:1.76):profile.height),'height')
   if(height-stem<width*.25)throw new RangeError('Leave room for the crown above the stem')
+  const looseness=free?0:finite(options.looseness??profile.looseness??0,'looseness')
+  if(looseness<0||looseness>1)throw new RangeError('looseness must be between 0 and 1')
   const radius=finite(options.cornerRadius??width*.84,'cornerRadius')
   if(radius<0)throw new RangeError('cornerRadius must be nonnegative')
   if(!Array.isArray(gaps))throw new TypeError('gaps must be an array')
   const grade=terrain(options)
   const spans=[],plan={species,shape,width,height,stem,seed,variant,closed:false,spans,length:0}
+  if(looseness)plan.looseness=looseness
   const station=(q,n,s)=>{
     const {x,z}=q,nx=n.x,nz=n.z
     return {x,z,nx,nz,s,base:grade(x,z),left:grade(x+nx*half,z+nz*half),right:grade(x-nx*half,z-nz*half)}
