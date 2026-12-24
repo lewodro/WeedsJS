@@ -21,7 +21,7 @@ function option(id,key){
 let view=option('#gardenView','view'),tier=option('#tier','tier')
 let forestView=option('#forestView','view'),scale=option('#scale','scale')
 const forest=()=>!species&&site==='primeval'
-let shape=option('#shape','shape'),bloom=option('#bloom','bloom')
+let shape=option('#shape','shape'),stem=option('#stem','stem'),bloom=option('#bloom','bloom')
 const formal=()=>!species&&site==='formal'
 const hedging=()=>plantCatalog[species]?.group==='hedge'
 const standing=own(habitats,params.get('site'))?params.get('site'):'pasture'
@@ -130,6 +130,7 @@ function labels(){
   label('#ageLabel',animal?'Color':'Maturity')
   $('#season').value=season
   $('#shape').hidden=!hedging()
+  $('#stem').hidden=!hedging()||shape==='hedge'
   $('#bloom').hidden=!formal()&&species!=='climbingRose'
   $('#gardenControls').hidden=$('#gardenCost').hidden=!formal()
   $('#forestControls').hidden=!forest()
@@ -187,6 +188,7 @@ function url(){
   if(lifted()&&underground)p.set('underground','1')
   if(rootBed()&&!underground)p.set('underground','0')
   if(hedging())p.set('shape',shape)
+  if(hedging()&&shape!=='hedge'&&+stem)p.set('stem',stem)
   if(formal()||species==='climbingRose')p.set('bloom',bloom)
   if(pause)p.set('pause','')
   if(params.has('q')||params.has('eco'))p.set('q',quality)
@@ -210,6 +212,7 @@ function speciesOptions(){
   if(lifted()&&underground)o.underground=true
   if(seed)o.seed=seed
   if(hedging())o.shape=shape
+  if(hedging()&&shape!=='hedge'&&+stem)o.stem=+stem
   if(species==='climbingRose')o.bloom=bloom
   if(growth!==1)o.growth=growth
   if(plantCatalog[species].profile.basal&&growth!==1)o.cutHeight=cutHeight()
@@ -450,6 +453,7 @@ $('#tier').onchange=e=>{
   world.setTier(tier);url();request(true)
 }
 $('#shape').onchange=e=>{shape=e.target.value;prepare(false)}
+$('#stem').onchange=e=>{stem=e.target.value;prepare(false)}
 $('#pause').onclick=()=>{pause=!pause;labels();url();request()}
 $('#wind').oninput=e=>{wind=+e.target.value/100;labels();request()}
 $('#wind').onchange=url

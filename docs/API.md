@@ -605,6 +605,7 @@ console.log(plan.length, plan.spans[0].key, ring.spans[0].bounds, piece.index.le
 - **Terrain** · Pass `heightAt` or `surfaceAt` to sample the center and both sides of a run at construction. The crown follows the center elevation. Use one plan for all tiers. A ball or cone uses one height at its center.
 - **Editing** · Replan after a change. Match unchanged spans by `key`, since `index` can move when adding a gap. Each span carries a source `segment`, `kind` and conservative local `bounds` with `min` and `max` triples. The mesh exposes `spans` on the data or `geometry.userData`. Its `start` and `count` refer to the index array. Bake one span with `{ plan, span: index }` for independent updates, or draw the whole path as one mesh.
 - **Forms** · `boxHedge` defaults to 0.51 m wide and 0.54 m high. `yewHedge` defaults to 0.76 m wide and 1.55 m high. Choose `shape: 'ball'` or `'cone'` with `center: [x, z]` and `width` as the diameter. Omit the path and gaps for these forms.
+- **Standards** · Add `stem` in meters to lift a ball or cone onto a clear trunk, as in `{ shape: 'ball', width: 0.5, stem: 0.9 }`. `height` then measures from the ground to the top of the crown and defaults to the stem plus the free crown height. Try it in the [plant viewer](https://maxliebscher.github.io/WeedsJS/plants.html?species=boxHedge&shape=ball&stem=0.9).
 
 The animated renderer takes the same layout or prepared plan. Attach each group, update it with the host camera and elapsed seconds, then call `dispose()` on removal.
 
@@ -622,7 +623,7 @@ cone.update(camera, seconds, 0.45)
 
 Each hedge keeps an opaque core and only moves its outer leaves. `setGrowth` and `setHeight` scale the crown above the ground. `setConditions` controls wetness, drought, season and maturity. Automatic selection uses the distance to the local bounds and builds each mesh on first use. A fixed `lod` overrides that selection. Use separate spans for a long path that runs past the camera.
 
-For custom materials, the core has organ ID 0. Sample the repeating `getPlantMap(species)` at `uv * 1.63` with mipmaps. Its red channel carries the leaf relief. Subtract the tile mean (0.63 for box, 0.67 for yew), multiply by 1.48 and add 1 to modulate linear color. The fringe has ID 1 and uses its own vertex color. The raw template stores ground elevation in `organ.w` and the leaf pivot in `hinge.xyz`.
+For custom materials, the core has organ ID 0. Sample the repeating `getPlantMap(species)` at `uv * 1.63` with mipmaps. Its red channel carries the leaf relief. Subtract the tile mean (0.63 for box, 0.67 for yew), multiply by 1.48 and add 1 to modulate linear color. The fringe and the bark of a standard have ID 1 and use their own vertex color. The raw template stores ground elevation in `organ.w` and the leaf pivot in `hinge.xyz`.
 
 ### Climbing roses
 

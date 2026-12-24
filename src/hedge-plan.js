@@ -9,8 +9,8 @@ export const hedgeProfiles=namedProfiles({
     shade:0x102e21,detail:3.7,mid:9.4,standAt:18,evergreen:true})
 })
 
-export function fringeDepth({species,width,height}){
-  return Math.min(species==='yewHedge'?.038:.032,height*.097,width*.115)
+export function fringeDepth({species,width,height,stem=0}){
+  return Math.min(species==='yewHedge'?.038:.032,(height-stem)*.097,width*.115)
 }
 
 const epsilon=1e-6
@@ -121,7 +121,9 @@ function signature(span,plan){
   for(const k of sections){
     for(const v of [k.x,k.z,k.nx,k.nz,k.left,k.base,k.right])include(v)
   }
-  return [plan.species,plan.shape,plan.width,plan.height,+startCap,+endCap,hash>>>0].join(':')
+  const form=[plan.species,plan.shape,plan.width,plan.height,+startCap,+endCap,hash>>>0]
+  if(plan.stem)form.push(plan.stem)
+  return form.join(':')
 }
 
 // Plans use local XZ meters. Gap offsets are measured on the source
@@ -134,12 +136,15 @@ export function getHedgePlan(options={}){
   if(!Number.isSafeInteger(seed)||!Number.isInteger(variant)||variant<0||variant>2)throw new RangeError('Invalid hedge seed or variant')
   const free=shape!=='hedge'
   const width=positive(options.width??(free?.78:profile.width),'width'),half=width*.5
-  const height=positive(options.height??(free?width*(shape==='ball'?1:1.76):profile.height),'height')
+  const stem=finite(options.stem??0,'stem')
+  if(stem<0||stem&&!free)throw new RangeError('stem needs a ball or cone and must be nonnegative')
+  const height=positive(options.height??(free?stem+width*(shape==='ball'?1:1.76):profile.height),'height')
+  if(height-stem<width*.25)throw new RangeError('Leave room for the crown above the stem')
   const radius=finite(options.cornerRadius??width*.84,'cornerRadius')
   if(radius<0)throw new RangeError('cornerRadius must be nonnegative')
   if(!Array.isArray(gaps))throw new TypeError('gaps must be an array')
   const grade=terrain(options)
-  const spans=[],plan={species,shape,width,height,seed,variant,closed:false,spans,length:0}
+  const spans=[],plan={species,shape,width,height,stem,seed,variant,closed:false,spans,length:0}
   const station=(q,n,s)=>{
     const {x,z}=q,nx=n.x,nz=n.z
     return {x,z,nx,nz,s,base:grade(x,z),left:grade(x+nx*half,z+nz*half),right:grade(x-nx*half,z-nz*half)}

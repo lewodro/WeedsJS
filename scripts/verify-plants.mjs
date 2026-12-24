@@ -281,6 +281,12 @@ try{
     await p.click('#copy')
     assert.ok((await p.textContent('#code')).includes('shape: "'+shape+'"'))
     await p.click('#dismiss')
+    await p.selectOption('#stem','0.9')
+    await shot('box-'+shape+'-stem')
+    await p.click('#copy')
+    assert.match(await p.textContent('#code'),/stem: 0\.9/)
+    await p.click('#dismiss')
+    await p.selectOption('#stem','0')
   }
   await p.selectOption('#catalog','climbingRose')
   await p.selectOption('#bloom','red')

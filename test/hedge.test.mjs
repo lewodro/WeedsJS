@@ -103,6 +103,40 @@ test('topiary shares its footprint and contact height through the full detail ra
   assert.equal(stand.bounds.min[1],6)
 })
 
+test('a standard carries its clipped crown on a clear, still stem',()=>{
+  for(const shape of ['ball','cone']){
+    const free=getHedgePlan({shape,width:.5})
+    assert.equal(free.stem,0)
+    const plan=getHedgePlan({shape,width:.5,stem:.9,center:[2,3],heightAt:()=>.31})
+    assert.ok(Math.abs(plan.height-.9-free.height)<1e-9)
+    assert.notEqual(plan.spans[0].key,getHedgePlan({shape,width:.5,stem:.8,height:plan.height,center:[2,3],heightAt:()=>.31}).spans[0].key)
+    const {min,max}=plan.spans[0].bounds
+    let last=Infinity
+    for(const lod of tiers){
+      const {index,attributes:a}=getPlantData('boxHedge',{plan,lod})
+      const p=a.position
+      assert.ok(index.length<last)
+      last=index.length
+      let low=Infinity,top=-Infinity,gap=0
+      for(let i=0;i<p.length;i+=3){
+        const y=p[i+1]-.31,r=Math.hypot(p[i]-2,p[i+2]-3)
+        for(let k=0;k<3;k++)assert.ok(p[i+k]>=min[k]-1e-6&&p[i+k]<=max[k]+1e-6)
+        low=Math.min(low,y);top=Math.max(top,y)
+        if(y<.899){gap++;assert.ok(r<.09,'only the trunk stands below the crown')}
+      }
+      assert.ok(gap>0&&Math.abs(low)<1e-6&&Math.abs(top-plan.height)<.055)
+    }
+    const raw=getPlantTemplate('boxHedge',{plan,lod:'near'}).attributes
+    for(let i=0;i<raw.position.count;i++)if(raw.position.getY(i)<1.2){
+      assert.equal(raw.organ.getX(i),1)
+      assert.equal(raw.hinge.getX(i),raw.position.getX(i))
+      assert.ok(Math.abs(raw.organ.getW(i)-.31)<1e-6)
+    }
+  }
+  for(const options of [{stem:.4},{shape:'ball',stem:-1},{shape:'ball',stem:NaN},{shape:'cone',stem:1,height:1.05}])
+    assert.throws(()=>getHedgePlan(options))
+})
+
 test('hedge plans reject invalid cuts, singular bends and crossing runs',()=>{
   for(const options of [
     {gaps:[{segment:1,from:0,to:1}]},{gaps:[{segment:0,from:1,to:3}]},{width:-1},
