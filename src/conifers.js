@@ -99,7 +99,7 @@ export function growNeedleTree(form = 'spruce', { seed = 1, height, spread, deta
   }
   const rings = Math.max(4, Math.round(H * (1 - f.foot) * f.whorls * lv.ring)), [SL, SW, SD] = f.spray, wide = lv.size
   for (let w = 0; w < rings; w++) {
-    const wild = f.wild ?? 0, t = Math.min(1, Math.max(0, (w + r.range(-0.35, 0.35) * (1 + wild)) / (rings - 1))), y = f.foot + ((f.crown ? 0.89 : 0.985) - f.foot) * t, turn = r() * 6.28
+    const wild = f.wild ?? 0, t = Math.min(1, Math.max(0, (w + r.range(-0.35, 0.35) * (1 + wild)) / (rings - 1))), y = f.foot + ((f.crown ? 0.86 : 0.985) - f.foot) * t, turn = r() * 6.28
     const reach = R * (f.crown ? Math.sqrt(Math.max(0.02, 1 - ((t - 0.36) / 0.68) ** 2)) : (1 - t) ** f.taper * (0.72 + 0.28 * Math.min(1, t * 7)) + 0.03) * r.range(0.82, 1.12), count = Math.max(3, Math.round(f.boughs * lv.bough * (f.crown ? r.range(0.6, 1.1) : 1)))
     for (let i = 0; i < count; i++) {
       const a = turn + (i + r.range(-0.28, 0.28)) / count * 6.2832, out = V(Math.cos(a), 0, Math.sin(a)), over = V(-out.z, 0, out.x), l = reach * r.range(0.72 - 0.34 * wild, 1.14), pitch = mix(...f.pitch, t ** 1.3) + r.range(-0.1, 0.1) * (1 + 2.6 * wild), bow = r.range(-0.12, 0.12) * (1 + 2.5 * wild), base = stem(y)
@@ -115,7 +115,7 @@ export function growNeedleTree(form = 'spruce', { seed = 1, height, spread, deta
           spray(o, dir, V().crossVectors(dir, V(0, 1, 0)).addScaledVector(V(0, 1, 0), s * r.range(-0.55, 0.35)), len, len * SW, SD * r.range(0.6, 1.2), out, c, dark)
         }
         if ((detail !== 'low' || f.crown) && r() < f.hang) { // hanging sprays of spruce and larch, upright ones of a pine
-          const len = SL * wide * room * r.range(0.6, 0.95), dir = f.crown ? d.clone().multiplyScalar(0.5).add(V(r.range(-0.4, 0.4), 1, r.range(-0.4, 0.4))).normalize() : d.clone().multiplyScalar(0.55).add(V(0, -1, 0)).addScaledVector(over, r.range(-0.3, 0.3)).normalize()
+          const len = SL * (f.crown ? wide ** 0.5 : wide) * room * r.range(0.6, 0.95), dir = f.crown ? d.clone().multiplyScalar(0.5).add(V(r.range(-0.4, 0.4), 1, r.range(-0.4, 0.4))).normalize() : d.clone().multiplyScalar(0.55).add(V(0, -1, 0)).addScaledVector(over, r.range(-0.3, 0.3)).normalize()
           spray(o, dir, f.crown ? over : d.clone(), len, len * SW, 0, out, c, dark * 0.85)
         }
       }
