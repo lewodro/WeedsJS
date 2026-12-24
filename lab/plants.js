@@ -80,7 +80,7 @@ const catalogs=[
   ['Alliums','bulbBed'],['Turnips & radishes','turnipBed'],['Heritage roots','heritageRoots'],['Brassicas','brassicas'],
   ['Garden greens','leafBed'],['Salad rows','saladBed'],['Kitchen herbs','potHerbs'],['Perennial vegetables','perennialBed'],
   ['Hay meadow','hayfield'],['Spring bulbs','bulbs'],['Window boxes','window'],['Kitchen garden','border'],
-  ['Clipped hedges','hedge'],['River bank','bank'],['Floating','floating'],['Pond surface','pond'],['Shallow water','shallows'],['Seagrass & algae','lagoon'],['Reef animals','animals'],
+  ['Wild shrubs','scrub'],['Clipped hedges','hedge'],['River bank','bank'],['Floating','floating'],['Pond surface','pond'],['Shallow water','shallows'],['Seagrass & algae','lagoon'],['Reef animals','animals'],
   ['Spring woodland','spring'],['Dry stems','dried'],
   ['Pasture','pasture'],['Climbers','climber'],['Masonry','wall'],['Field margins','verge'],
   ['Primeval woodland','primeval'],['Woodland','woodland'],['Wetland','water'],['Grass','grass'],['Tall grasses','tall'],

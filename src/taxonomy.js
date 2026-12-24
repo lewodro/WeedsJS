@@ -153,6 +153,8 @@ export const plantTaxa=Object.freeze({
   dahlia:genus('Dahlia'),
   redCurrant:name('Ribes rubrum'),
   shrubRose:genus('Rosa'),
+  hazel:name('Corylus avellana'),
+  blackthorn:name('Prunus spinosa'),
   meadowsweet:name('Filipendula ulmaria'),
   purpleLoosestrife:name('Lythrum salicaria'),
   duckweed:genus('Lemna'),

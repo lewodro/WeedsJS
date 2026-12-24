@@ -40,6 +40,7 @@ Plants use local meters with Y pointing up. Roots default to the origin. A wall 
 | Spring bulbs | `grapeHyacinth` |
 | Window boxes | `trailingPelargonium`, `uprightGeranium`, `nasturtium` |
 | Kitchen gardens | `lavender`, `calendula`, `dahlia`, `redCurrant`, `shrubRose` |
+| Wild shrubs | `hazel`, `blackthorn` |
 | Quiet water | `meadowsweet`, `purpleLoosestrife`, `duckweed` |
 | Submerged lagoon | `turtleGrass`, `seaFeather`, `scrollAlga`, `seaCactus`, `redOgo`, `blueFork` |
 | Reef garden | `reefRose`, `coralWeed` plus `redOgo`, `blueFork`, `scrollAlga` and `seaFeather` |
