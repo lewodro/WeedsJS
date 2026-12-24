@@ -41,6 +41,7 @@ import {tableShape} from './reef-corals.js'
 import {brainShape} from './reef-brain.js'
 import {bottomShape} from './reef-bottom.js'
 import {gardenFlowerShape} from './garden-flowers.js'
+import {beddingShape} from './bedding.js'
 import {scrubShape} from './scrub.js'
 import {springWetlandShape} from './spring-wetland.js'
 
@@ -672,6 +673,7 @@ export function plantShape(kind,variant=0,seed=0,compact=false,underground=false
   else if(habitat==='pond'||habitat==='shallows')aquaticShape(kind,b,rng,helpers,variant,compact)
   else if(habitat==='hayfield'||habitat==='bulbs'||habitat==='dried')meadowFlowerShape(kind,b,rng,helpers,variant)
   else if(habitat==='window'||habitat==='border')gardenFlowerShape(kind,b,rng,helpers,variant)
+  else if(habitat==='bedding')beddingShape(kind,b,rng,helpers,variant)
   else if(habitat==='scrub')scrubShape(kind,b,rng,helpers,variant,compact)
   else if(habitat==='spring'||habitat==='bank'||habitat==='floating')springWetlandShape(kind,b,rng,helpers,variant)
   else if(habitat==='pasture')groundShape(kind,b,rng,helpers,variant)

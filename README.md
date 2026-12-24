@@ -26,7 +26,7 @@ WeedsJS grows plants from a seed and a few functions that describe your terrain.
 
 ## Plant library
 
-**181 catalog entries · 42 biomes · 32 interactive habitats**
+**186 catalog entries · 42 biomes · 32 interactive habitats**
 
 ### Central European fields
 
@@ -168,9 +168,9 @@ The [surface API](docs/API.md#moss-and-lichens) adds cushion, feather and star m
 
 ### Individual plants and patches
 
-In [**Specimens**](https://maxliebscher.github.io/WeedsJS/plants.html?species=dandelion&maturity=96), inspect all 181 catalog entries, switch detail levels, compare seeded variants or view the wireframe. **Copy JS** gives you the current geometry call. Static specimens stop rendering when idle.
+In [**Specimens**](https://maxliebscher.github.io/WeedsJS/plants.html?species=dandelion&maturity=96), inspect all 186 catalog entries, switch detail levels, compare seeded variants or view the wireframe. **Copy JS** gives you the current geometry call. Static specimens stop rendering when idle.
 
-All catalog entries and the six moss and lichen presets have a [scientific name](docs/API.md#scientific-names). Read `plantCatalog.ivy.scientificName` or look up any of the 186 IDs in `plantTaxa`. The `nameScope` field distinguishes species, broader groups and references for stylized forms.
+All catalog entries and the six moss and lichen presets have a [scientific name](docs/API.md#scientific-names). Read `plantCatalog.ivy.scientificName` or look up any of the 191 IDs in `plantTaxa`. The `nameScope` field distinguishes species, broader groups and references for stylized forms.
 
 ```js
 import { createPlantGeometry, getPlantData, createStandGeometry, plantCatalog } from 'weedsjs/geometry'

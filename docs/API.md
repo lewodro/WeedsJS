@@ -40,6 +40,7 @@ Plants use local meters with Y pointing up. Roots default to the origin. A wall 
 | Spring bulbs | `grapeHyacinth` |
 | Window boxes | `trailingPelargonium`, `uprightGeranium`, `nasturtium` |
 | Kitchen gardens | `lavender`, `calendula`, `dahlia`, `redCurrant`, `shrubRose` |
+| Bedding and pot plants | `blueFescue`, `variegatedSedge`, `threadleafCoreopsis`, `petunia`, `potChrysanthemum` |
 | Wild shrubs | `hazel`, `blackthorn` |
 | Quiet water | `meadowsweet`, `purpleLoosestrife`, `duckweed` |
 | Submerged lagoon | `turtleGrass`, `seaFeather`, `scrollAlga`, `seaCactus`, `redOgo`, `blueFork` |
@@ -78,7 +79,7 @@ const { scientificName, nameScope } = plantTaxa.ivy  // Hedera helix, species
 const reference = plantTaxa.cushionMoss            // Leucobryum glaucum, reference
 ```
 
-Both `weedsjs` and `weedsjs/geometry` export the read-only `plantTaxa` map. It covers the 181 entries in `plantCatalog` and the six presets in `surfaceProfiles`. The two fields also appear on each profile, plant template, plant or stand data object, and the `userData` of baked geometries. In mixed flower and reed stands, inspect each mesh. For surface cover, inspect the individual tuft batches in `getSurfaceData(...).tufts`. A mixed layer has no single scientific name.
+Both `weedsjs` and `weedsjs/geometry` export the read-only `plantTaxa` map. It covers the 186 entries in `plantCatalog` and the six presets in `surfaceProfiles`. The two fields also appear on each profile, plant template, plant or stand data object, and the `userData` of baked geometries. In mixed flower and reed stands, inspect each mesh. For surface cover, inspect the individual tuft batches in `getSurfaceData(...).tufts`. A mixed layer has no single scientific name.
 
 | `nameScope` | What the name describes |
 | --- | --- |
