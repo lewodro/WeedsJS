@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {MeshBasicMaterial} from 'three'
+import {MeshBasicMaterial,Vector3} from 'three'
 import {growConifer,growCypress,growPollard,growTree,plantTrees,treeForms} from 'weedsjs/trees'
 
 const triangles=t=>(t.leaves.attributes.position.count+(t.wood.index?.count??t.wood.attributes.position.count))/3
@@ -47,7 +47,8 @@ test('a cypress is a slim closed column with a light version',()=>{
   assert.ok(box(full.wood).min.y<0&&triangles(low)<triangles(full)*.15)
   const of=seed=>growCypress({seed,detail:'low'}).leaves.attributes.position.array.join()
   assert.equal(of(2),of(2));assert.notEqual(of(2),of(5))
-  assert.throws(()=>growCypress({height:0}),RangeError);assert.throws(()=>growCypress({foot:99}),RangeError)
+  assert.throws(()=>growCypress({height:0}),RangeError);assert.throws(()=>growCypress({foot:99}),RangeError);assert.throws(()=>growCypress({detail:'tiny'}),/Unknown tree detail/)
+  assert.ok(triangles(growCypress({height:12,detail:'horizon'}))<620)
 })
 test('far trees keep the outline with a few hundred triangles',()=>{
   for(const name of Object.keys(treeForms)){
@@ -92,6 +93,11 @@ test('a plane tree has lobed leaves and patchy bark',()=>{
   assert.deepEqual(plane.wood.attributes.position.array,plain.wood.attributes.position.array)
   const full=triangles(growTree('plane',{seed:2}));assert.ok(full<190000,'full '+full)
   assert.throws(()=>growTree('plane',{form:{lobes:1.5}}),RangeError)
+})
+test('simple levels draw sprays of small leaves at the cost of one blade',()=>{
+  const blade=o=>{const p=growTree('broad',{seed:3,...o}).leaves.attributes.position,v=[0,1,2].map(()=>new Vector3()),l=[];for(let i=0;i<p.count;i+=3){v.forEach((a,k)=>a.fromBufferAttribute(p,i+k));l.push(Math.max(v[0].distanceTo(v[1]),v[1].distanceTo(v[2]),v[2].distanceTo(v[0])))}return{n:p.count,mean:l.reduce((a,b)=>a+b)/l.length}}
+  for(const detail of['mid','low']){const fine=blade({detail}),plain=blade({detail,form:{spray:0}});assert.ok(fine.mean<plain.mean*.8,detail+' '+fine.mean+' '+plain.mean);assert.ok(Math.abs(fine.n/plain.n-1)<.1,detail+' '+fine.n+' '+plain.n)}
+  assert.throws(()=>growTree('apple',{form:{spray:1.5}}),RangeError)
 })
 test('horizon lumps keep the outline of the form with 86 triangles',()=>{
   for(const name of ['willow','alder','oak','poplar']){
