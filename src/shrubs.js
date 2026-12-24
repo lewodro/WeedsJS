@@ -6,6 +6,7 @@ const bush = { trunk: 0.15, step: 0.15, reach: 0.8, kill: 0.26, crook: 0.4, bark
 /**
  * `frame` holds the branch fields of `treeForms`. `leaf` is length and width, `whorl` the leaves round a shoot, `fill` the shoots on each piece of thin wood, `droop` how far they hang.
  * `flower` is a `truss` (ball of funnels), `cup` (single bloom), `open` (flat five petals) or `raceme` (hanging chain).
+ * `whips` adds arching canes that bow over to the ground: `count`, `length` and `rise` in metres.
  * Forms with `shoots` instead of a `frame` are cushions of upright shoots with needles.
  */
 export const shrubForms = {
@@ -14,6 +15,11 @@ export const shrubForms = {
   magnolia: { frame: { ...bush, trunk: 1, stems: 2, crown: [1.9, 2.1, 1.9], centre: 2.7, points: 480, step: 0.2, reach: 1, kill: 0.34, tip: 0.007, bark: 0x7d776c }, fill: 4, leaf: [0.19, 0.078], whorl: 8, droop: 0.1, green: [0x3c5a2b, 0x4a6b33, 0x314d25], flower: 'cup', size: 0.13, petals: 9, colour: 0xf6f0e2, eye: 0xc9b26a, share: 0.09 },
   wildRose: { frame: { ...bush, crown: [1.1, 0.75, 1.1], centre: 0.85, points: 430, step: 0.12, reach: 0.65, kill: 0.21, crook: 0.55, bark: 0x5f4a38 }, fill: 9, leaf: [0.046, 0.027], whorl: 8, droop: 0, green: [0x4b6c30, 0x5b7d3a, 0x3e5b28], flower: 'open', size: 0.032, petals: 5, colour: 0xe79ab4, eye: 0xe6c95a, share: 0.2 },
   laburnum: { frame: { ...bush, trunk: 1.7, stems: 2, crown: [1.8, 1.7, 1.8], centre: 3.5, points: 480, step: 0.2, reach: 1, kill: 0.34, tip: 0.007, bark: 0x5e6047 }, fill: 6, leaf: [0.062, 0.028], whorl: 9, droop: 0.15, green: [0x5d7d3c, 0x6c8c47, 0x4e6c32], flower: 'raceme', count: 20, size: 0.023, length: 0.3, petals: 3, colour: 0xf0c92c, eye: 0xc9921c, share: 0.3 },
+  bramble: { frame: { ...bush, crown: [1.5, 0.62, 1.5], centre: 0.62, points: 420, step: 0.13, reach: 0.7, kill: 0.23, crook: 0.6, tip: 0.0042, bark: 0x6b4b43, stems: 7 }, whips: { count: 13, length: 2.3, rise: 1.15 }, fill: 6, leaf: [0.085, 0.056], whorl: 6, droop: 0.3, green: [0x4a662f, 0x5b7a3a, 0x3c5528], flower: 'open', size: 0.021, petals: 5, colour: 0xf2e6ea, eye: 0xc9b98a, share: 0.16 },
+  oleander: { frame: { ...bush, crown: [1.25, 1.35, 1.25], centre: 1.75, points: 420, step: 0.16, crook: 0.18, up: 0.5, bark: 0x7c7462, stems: 9 }, fill: 5, leaf: [0.155, 0.023], whorl: 9, droop: 0.12, green: [0x4b6a44, 0x5a7a50, 0x3e5a39], flower: 'truss', count: 9, size: 0.038, ball: 0.06, petals: 5, colour: 0xe38ba4, eye: 0xb84a6c, share: 0.24 },
+  laurel: { frame: { ...bush, crown: [1.3, 1.8, 1.3], centre: 1.85, points: 620, step: 0.18, reach: 0.95, kill: 0.3, crook: 0.2, up: 0.3, bark: 0x5b564a, stems: 6 }, fill: 10, leaf: [0.11, 0.042], whorl: 9, droop: 0.05, green: [0x2f4a24, 0x3b5a2d, 0x263d1e], flower: 'truss', count: 6, size: 0.008, ball: 0.012, petals: 4, colour: 0xe6dc9a, eye: 0xcdbb5c, share: 0.1 },
+  myrtle: { frame: { ...bush, crown: [0.9, 0.8, 0.9], centre: 0.78, points: 480, step: 0.11, reach: 0.6, kill: 0.18, bark: 0x7a5a45, stems: 7 }, fill: 9, leaf: [0.044, 0.021], whorl: 9, droop: 0, green: [0x35522a, 0x436334, 0x2b4422], flower: 'open', size: 0.015, petals: 5, colour: 0xf7f3e8, eye: 0xe9dfae, share: 0.2 },
+  broom: { shoots: 420, height: 2.1, spread: 1.25, needle: 0.02, rows: 11, side: 0.8, green: [0x4f6b3a, 0x5d7a43, 0x43602f], bark: 0x55703c, bells: 0.34, size: 0.03, colour: 0xf4c81f, eye: 0xdca214, share: 0.8 },
   furze: { shoots: 460, height: 1.15, spread: 0.85, needle: 0.03, rows: 15, side: 0.7, green: [0x3f5a2c, 0x4c6833, 0x344c25], bark: 0x5a4c38, bells: 0.7, size: 0.02, colour: 0xf2c21d, eye: 0xd99a12, share: 0.75 },
   heath: { shoots: 230, height: 0.34, spread: 0.36, needle: 0.0085, rows: 24, green: [0x40562f, 0x4d6537, 0x354a28], bark: 0x5d4a3a, bells: 0.42, size: 0.0062, colour: 0xb45d92, eye: 0x7e3a68, share: 0.85 }
 }
@@ -57,10 +63,23 @@ function leaf(S, o, dir, up, l, w, droop, c, n, k, level) {
   }
 }
 
+/** Canes from the heart of the shrub that rise, bow and hang down outside it. */
+function arch(nodes, { count, length, rise }, F, r) {
+  for (let i = 0; i < count; i++) {
+    const a = i / count * 6.2832 + r.range(-0.3, 0.3), l = length * r.range(0.7, 1.1), top = rise * r.range(0.75, 1.15), start = 0.25, steps = Math.max(4, Math.round(l * 1.25 / F.step)), foot = new THREE.Vector3(Math.cos(a) * 0.08, 0, Math.sin(a) * 0.08), side = r.range(-0.35, 0.35)
+    const P = t => { const s = l * 0.85 * t, b = a + side * t * t; return new THREE.Vector3(foot.x + Math.cos(b) * s, Math.max(0.05, start * (1 - t) + top * 4.2 * t * (1 - t) ** 0.8 * 0.62), foot.z + Math.sin(b) * s) }
+    for (let k = 0; k <= steps; k++) {
+      const p = P(k / steps), dir = P(Math.min(1, (k + 0.5) / steps)).sub(P(Math.max(0, (k - 0.5) / steps))).normalize(), id = nodes.length
+      nodes.push({ p, dir, parent: k ? id - 1 : -1, kids: k < steps ? [id + 1] : [], radius: F.tip * (2.2 - 1.2 * k / steps) })
+    }
+  }
+}
+
 function crowned(f, r, bloomAmount, level) {
   const F = { ...f.frame }
   if (level) Object.assign(F, { points: Math.round(F.points * (level > 1 ? 0.42 : 0.65)), step: F.step * (level > 1 ? 1.6 : 1.25), reach: F.reach * (level > 1 ? 1.6 : 1.25), kill: F.kill * (level > 1 ? 1.5 : 1.2), tip: F.tip * (level > 1 ? 2.2 : 1.5) })
-  const nodes = skeleton(F, r), S = sheet(), greens = f.green.map(g => new THREE.Color(g)), colour = new THREE.Color(f.colour), eye = new THREE.Color(f.eye), middle = new THREE.Vector3(0, F.centre - F.crown[1] * 0.4, 0), up = new THREE.Vector3(0, 1, 0)
+  const nodes = skeleton(F, r); if (f.whips) arch(nodes, f.whips, F, r)
+  const S = sheet(), greens = f.green.map(g => new THREE.Color(g)), colour = new THREE.Color(f.colour), eye = new THREE.Color(f.eye), middle = new THREE.Vector3(0, F.centre - F.crown[1] * 0.4, 0), up = new THREE.Vector3(0, 1, 0)
   const big = [1, 1.45, 2.5][level], whorl = [f.whorl, Math.ceil(f.whorl * 0.7), 4][level], out = new THREE.Vector3(), twig = new THREE.Vector3(), bark = new THREE.Color(f.frame.bark)
   for (const q of nodes) {
     if (q.parent < 0 || q.radius > F.tip * 2.4) continue
