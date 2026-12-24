@@ -118,8 +118,8 @@ test('a worker can receive a hedge plan and transfer the posed garden buffers wi
   }finally{await worker.terminate()}
 })
 
-test('all 186 entries expose independent, finite and indexed detail levels',()=>{
-  assert.equal(Object.keys(plantCatalog).length,188)
+test('all 189 entries expose independent, finite and indexed detail levels',()=>{
+  assert.equal(Object.keys(plantCatalog).length,189)
   assert.ok(Object.isFrozen(plantCatalog))
   for(const [species,info] of Object.entries(plantCatalog)){
     assert.ok(Object.isFrozen(info)&&Object.isFrozen(info.lods))

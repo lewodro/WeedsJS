@@ -33,5 +33,18 @@ test('shrubs are planted like trees',()=>{
   const m=new MeshBasicMaterial();assert.equal(plantTrees([growShrub('wildRose',{detail:'low'})],[{at:[0,0,0]},{at:[2,0,0]}],{wood:m,leaves:m}).children[0].count,2)
 })
 test('unknown forms, levels and amounts are refused',()=>{
-  assert.throws(()=>growShrub('cactus'),/Unknown shrub form/);assert.throws(()=>growShrub('azalea',{detail:'far'}),RangeError);assert.throws(()=>growShrub('azalea',{bloom:2}),RangeError)
+  assert.throws(()=>growShrub('cactus'),/Unknown shrub form/);assert.throws(()=>growShrub('azalea',{detail:'tiny'}),RangeError);assert.throws(()=>growShrub('azalea',{bloom:2}),RangeError)
+})
+test('canes arch out of the bramble and come down again',()=>{
+  const wide=box(growShrub('bramble',{detail:'mid'}).wood),tight=box(growShrub('bramble',{detail:'mid',form:{whips:undefined}}).wood)
+  assert.ok(wide.max.x-wide.min.x>(tight.max.x-tight.min.x)+.4);assert.ok(wide.min.y>-.3&&wide.max.y<2.2)
+})
+test('the far level keeps outline and colour with few triangles',()=>{
+  for(const name of Object.keys(shrubForms)){
+    const low=growShrub(name,{seed:3,detail:'low'}),far=growShrub(name,{seed:3,detail:'far'}),a=box(low.leaves),b=box(far.leaves)
+    assert.ok(count(far)+far.wood.attributes.position.count/3<700,name);assert.ok(b.min.y>=0)
+    for(const k of ['x','y','z'])assert.ok(Math.abs((b.max[k]-b.min[k])/(a.max[k]-a.min[k])-1)<.3,name+' '+k)
+    const mean=s=>[0,1,2].map(k=>{const c=s.leaves.attributes.color;let m=0;for(let i=0;i<c.count;i++)m+=c.getComponent(i,k)/c.count;return m}),p=mean(low),q=mean(far)
+    p.forEach((x,k)=>assert.ok(Math.abs(x-q[k])<.05,name+' colour'))
+  }
 })

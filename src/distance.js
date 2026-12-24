@@ -8,6 +8,7 @@ const {clamp}=MathUtils
 // Large fern crowns carry many small leaflets. Start their stand while
 // the last tier of leaflets is folding away, before it leaves gaps.
 export function standDistance(profile,quality){
+  if(profile.standAt)return profile.standAt*(quality===2?1.4:quality===0?.7:1)
   // A fruiting crown is already a useful silhouette from a few metres
   // away. Reserve the individual berries and leaflet teeth for close views.
   if(profile.harvest)return Math.max(1.86,profile.mid*(quality===2?.99:quality===0?.478:.674))

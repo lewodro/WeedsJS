@@ -47,6 +47,10 @@ export const produceProfiles=namedProfiles({
     {woody:true,fruitGloss:.41}),
   fig:edible('Fig bush','fruitGarden',1.65,1.93,1.17,.102,3.36,8.48,0x537a39,0xad8a42,
     {woody:true,fruitGloss:.32}),
+  // The stake and the old wood belong to the plant. Growth and drought only
+  // move the shoots, and the vine turns to the compact mesh at standAt metres.
+  stakeVine:edible('Staked grapevine','fruitGarden',1.75,1.3,.72,.12,3.4,7.6,0x55782f,0xb99a42,
+    {woody:true,stake:.027,standAt:14,fruitGloss:.56}),
   strawberry:edible('Strawberry','fruitGarden',.23,.399,.21,.115,1.78,4.36,0x447e38,0x8c653c,
     {evergreen:true,fruitGloss:.62})
 })

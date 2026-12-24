@@ -114,6 +114,7 @@ export const plantTaxa=Object.freeze({
   blueberry:reference('Vaccinium corymbosum'),
   raspberry:name('Rubus idaeus'),
   fig:name('Ficus carica'),
+  stakeVine:grape,
   strawberry:name('Fragaria × ananassa','hybrid'),
 
   turtleGrass:name('Thalassia testudinum'),
