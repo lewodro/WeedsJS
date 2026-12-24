@@ -681,8 +681,8 @@ scene.add(plantTrees(trees, [
 ```
 
 - **Forms** · `apple`, `pear`, `cherry`, `broad`, `poplar` and `shrub`. Pass an object with the fields of `treeForms.apple` for your own, or change single ones with `{ form: { trunk: 1.2 } }`. `trunk`, `crown` and `centre` are metres.
-- **Detail** · Grow a few trees and place them often. `detail: 'low'` uses fewer twigs and larger leaves for trees beyond about 60 m. `density` thins the foliage, `density: 0` leaves a bare tree and `blossom` from 0 to 1 sets flowering twigs.
-- **Cypress** · `growCypress({ seed, height, spread, foot, ragged, detail })` grows a columnar evergreen for `plantTrees`. `spread` is the largest radius, `foot` the height of the lowest sprays. `detail: 'low'` keeps the outline with about a tenth of the triangles.
+- **Detail** · Grow a few trees and place them often. `detail: 'low'` uses fewer twigs and larger leaves for trees beyond about 60 m. `detail: 'far'` keeps the outline with fewer than 700 triangles for hedgerows, orchards and woods beyond about 120 m. `density` thins the foliage, `density: 0` leaves a bare tree and `blossom` from 0 to 1 sets flowering twigs.
+- **Cypress** · `growCypress({ seed, height, spread, foot, ragged, detail })` grows a columnar evergreen for `plantTrees`. `spread` is the largest radius, `foot` the height of the lowest sprays. `detail: 'low'` keeps the outline with about a tenth of the triangles, `'far'` with about a fiftieth.
 - **Light** · Leaf normals point out of the crown, so a tree shades as one body.
 - **Limits** · Trees do not sway and carry no fruit yet. Growing a full tree takes a moment, so do it once or in a worker.
 
