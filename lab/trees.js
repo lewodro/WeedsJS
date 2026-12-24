@@ -1,0 +1,29 @@
+import * as THREE from 'three'
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js'
+import {growConifer,growTree,plantTrees} from '../src/trees.js'
+
+// Two orchard rows, a poplar, a broad tree and the edge of a pine wood.
+const scene=new THREE.Scene(),renderer=new THREE.WebGLRenderer({antialias:true}),near=new URLSearchParams(location.search).get('view')==='near'
+scene.background=new THREE.Color(0xc3d2dc);scene.fog=new THREE.Fog(0xc3d2dc,60,190)
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.toneMapping=THREE.NeutralToneMapping
+document.body.append(renderer.domElement)
+const sun=new THREE.DirectionalLight(0xfff0d8,3.2);sun.position.set(-22,34,24);sun.castShadow=true;sun.shadow.mapSize.set(4096,4096);sun.shadow.normalBias=.04;sun.shadow.bias=-.0004
+Object.assign(sun.shadow.camera,{left:-32,right:32,top:32,bottom:-32,far:110})
+scene.add(sun,new THREE.HemisphereLight(0xdfeaf5,0x8f9a62,2.3))
+const ground=new THREE.Mesh(new THREE.CircleGeometry(200,48).rotateX(-Math.PI/2),new THREE.MeshStandardMaterial({color:0x76854a,roughness:1}));ground.receiveShadow=true;scene.add(ground)
+scene.environment=new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(),.04).texture;scene.environmentIntensity=.6
+const matte=o=>new THREE.MeshStandardMaterial({vertexColors:true,roughness:.8,...o}),materials={wood:matte(),leaves:matte({side:THREE.DoubleSide,roughness:.62})}
+const forms=['apple','pear','cherry','apple','shrub','broad','poplar'],trees=forms.map((f,i)=>growTree(f,{seed:i+1,blossom:i===3?.55:0}))
+const places=[]
+for(let i=0;i<4;i++)for(const [row,z] of [[0,0],[1,7]])places.push({at:[-10+i*6,0,-z],tree:(i+row*3)%4,turn:i*1.7+row,scale:.95+.06*((i*3+row)%3)})
+places.push({at:[-14,0,3],tree:4},{at:[12,0,2.5],tree:4,turn:2},{at:[17,0,-8],tree:5},{at:[-19,0,-10],tree:6},{at:[-22,0,-12],tree:6,turn:2,scale:.9})
+const pines=[1,2,3].map(seed=>growConifer({seed,height:15+seed})),wood=[]
+for(let i=0;i<420;i++){const h=n=>Math.abs(Math.sin(i*n)*43758.5453)%1;wood.push({at:[-95+190*h(12.98),0,-34-40*h(78.23)],tree:i%3,turn:h(3.7)*6.28,scale:.75+.45*h(9.1),tone:.75+.4*h(5.3)})}
+scene.add(plantTrees(trees,places,materials),plantTrees(pines,wood,materials))
+const camera=new THREE.PerspectiveCamera(near?38:36,1,.1,400),controls=new OrbitControls(camera,renderer.domElement)
+if(near){camera.position.set(4,1.7,6);controls.target.set(7.4,3.1,-1)}else{camera.position.set(-4,5.5,33);controls.target.set(-1,5,-6)}
+controls.update()
+const draw=()=>renderer.render(scene,camera),fit=()=>{renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();draw()}
+controls.addEventListener('change',draw);addEventListener('resize',fit);fit()
+document.documentElement.dataset.ready='yes'

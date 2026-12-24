@@ -24,7 +24,8 @@
     ".": "./src/field.js",
     "./grass": "./src/grass.js",
     "./crops": "./src/crops.js",
-    "./geometry": "./src/geometry.js"
+    "./geometry": "./src/geometry.js",
+    "./trees": "./src/trees.js"
   },
   "files": [
     "src",
