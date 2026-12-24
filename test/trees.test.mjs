@@ -23,6 +23,7 @@ test('a seed repeats a tree and another seed changes it',()=>{
 test('low detail, density and blossom change the leaves',()=>{
   const full=growTree('apple',{seed:2}),low=growTree('apple',{seed:2,detail:'low'})
   assert.ok(triangles(low)<triangles(full)*.2)
+  const mid=triangles(growTree('apple',{seed:2,detail:'mid'}));assert.ok(mid>triangles(low)*1.5&&mid<triangles(full)*.55,'mid '+mid)
   assert.ok(growTree('apple',{seed:2,detail:'low',density:.5}).leaves.attributes.position.count<low.leaves.attributes.position.count*.7)
   assert.equal(growTree('apple',{seed:2,density:0,detail:'low'}).leaves.attributes.position.count,0)
   assert.notDeepEqual(growTree('cherry',{seed:2,detail:'low',blossom:1}).leaves.attributes.color.array,growTree('cherry',{seed:2,detail:'low'}).leaves.attributes.color.array)

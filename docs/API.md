@@ -4,7 +4,7 @@
 
 [Plants](#individual-plant-geometry) · [Harvest](#harvest) · [Terrain](#terrain-and-fixed-roots) · [Woodland](#primeval-woodland) · [Stands](#distant-stands) · [Seasons](#seasonal-collection) · [Grass](#grass-settings) · [Crops](#crops) · [Vineyards](#vineyards) · [Biomes](#biomes) · [Flower strips](#flower-strips-and-habitat-masks) · [Surface](#surface-and-lighting) · [Growth](#growth-and-mowing) · [Wind](#shared-weather) · [Contact](#plant-contact) · [Performance](#costs-and-limits)
 
-[Individual geometry](#individual-plant-geometry) · [Scientific names](#scientific-names) · [Typed arrays](#buffers-for-another-renderer) · [Raw templates](#original-template-attributes) · [Mowing](#ground-cover-and-mowing) · [Ponds](#ponds-and-shallow-water) · [Formal gardens](#formal-gardens) · [Trees](#orchard-and-woodland-trees) · [Wall plants](#wall-plants) · [Moss and lichens](#moss-and-lichens)
+[Individual geometry](#individual-plant-geometry) · [Scientific names](#scientific-names) · [Typed arrays](#buffers-for-another-renderer) · [Raw templates](#original-template-attributes) · [Mowing](#ground-cover-and-mowing) · [Ponds](#ponds-and-shallow-water) · [Formal gardens](#formal-gardens) · [Trees](#orchard-and-woodland-trees) · [Turf for WebGL](#turf-for-the-classic-renderer) · [Wall plants](#wall-plants) · [Moss and lichens](#moss-and-lichens)
 
 ## Individual plant geometry
 
@@ -680,9 +680,35 @@ scene.add(plantTrees(trees, [
 ```
 
 - **Forms** · `apple`, `pear`, `cherry`, `broad`, `poplar` and `shrub`. Pass an object with the fields of `treeForms.apple` for your own, or change single ones with `{ form: { trunk: 1.2 } }`. `trunk`, `crown` and `centre` are metres.
-- **Detail** · Grow a few trees and place them often. `detail: 'low'` uses fewer twigs and larger leaves for trees beyond about 60 m. `density` thins the foliage, `density: 0` leaves a bare tree and `blossom` from 0 to 1 sets flowering twigs.
+- **Detail** · Grow a few trees and place them often. `detail: 'mid'` suits trees from about 15 m, `detail: 'low'` uses fewer twigs and larger leaves beyond about 60 m. `density` thins the foliage, `density: 0` leaves a bare tree and `blossom` from 0 to 1 sets flowering twigs.
 - **Light** · Leaf normals point out of the crown, so a tree shades as one body.
 - **Limits** · Trees do not sway and carry no fruit yet. Growing a full tree takes a moment, so do it once or in a worker.
+
+## Turf for the classic renderer
+
+The subpath `weedsjs/turf` draws dense grass on `WebGLRenderer`, for hosts that cannot use the node materials of `createGrass`. It needs only Three.js. See the [example page](../lab/turf.js).
+
+```js
+import { createTurf } from 'weedsjs/turf'
+
+const turf = createTurf({
+  height: 0.42,
+  sample(x, z, out) {
+    out.y = terrain.height(x, z)
+    out.cover = terrain.isPath(x, z) ? 0 : 1
+    out.grow = 0.6
+    out.dry = 0.2
+  }
+})
+scene.add(turf.group)
+// Once per picture, wind is a world vector:
+turf.update(camera, seconds, wind)
+```
+
+- **Ground** · `sample` fills the ground height, the blade length `grow`, the share of standing blades `cover` and `dry`, each from 0 to 1. Results are kept in two textures that travel with the viewer, so only newly reached ground is sampled. Call `refresh()` after the ground has changed.
+- **Detail** · `rings` lists the reach, blades per square metre, parts per blade and tile size, nearest first. The default reaches 95 m. Blades grow wider with distance to keep the ground covered.
+- **Colour** · `colour` takes GLSL with `vec3 turfColour(vec2 p, float dry)` in linear colour and `uniforms` the values it needs. Use the function of your ground material, so that the last blades melt into the ground.
+- **Limits** · Blades receive shadows but cast none, and the host's own depth or outline passes do not see the bending. The group stays at the world origin. Above `ceiling` metres over the ground the grass is hidden.
 
 ## Wall plants
 

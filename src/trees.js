@@ -160,6 +160,7 @@ export function growTree(form = 'apple', { seed = 1, density = 1, blossom = 0, b
   const f = { ...(typeof form === 'string' ? treeForms[form] : form) }
   // Fewer, larger leaves on fewer twigs keep the same outline and shade.
   if (detail === 'low') Object.assign(f, { points: Math.round(f.points * 0.3), step: f.step * 1.8, reach: f.reach * 1.6, kill: f.kill * 1.7, tip: f.tip * 2.2, clusters: Math.round(f.clusters * 0.45), leaf: f.leaf.map(v => v * 3) })
+  if (detail === 'mid') Object.assign(f, { points: Math.round(f.points * 0.6), step: f.step * 1.3, reach: f.reach * 1.25, kill: f.kill * 1.25, tip: f.tip * 1.5, clusters: Math.round(f.clusters * 0.62), leaf: f.leaf.map(v => v * 1.8) })
   Object.assign(f, changes)
   const r = stream(seed * 7919 + 13), nodes = skeleton(f, r)
   return { wood: limbs(nodes, f), leaves: foliage(nodes, f, r, { density, blossom, blossomColour }), nodes: nodes.length }
