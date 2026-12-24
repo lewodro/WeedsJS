@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Group,PerspectiveCamera} from 'three'
 import {createHedge} from 'weedsjs'
-import {getHedgePlan,getPlantData,getPlantTemplate,getStandData,createPlantGeometry} from 'weedsjs/geometry'
+import {getHedgePlan,hedgeProfiles,getPlantData,getPlantTemplate,getStandData,createPlantGeometry} from 'weedsjs/geometry'
 
 const gate={path:[[-3,1],[3,1],[3,-2],[-3,-2]],width:.49,closed:true,
   cornerRadius:.42,gaps:[{segment:0,from:1.9,to:4.1}],seed:713}
@@ -32,7 +32,7 @@ test('closed runs meet at sharp and rounded corners, including mixed detail tier
 })
 
 test('the opening stays empty at the cut planes, including leaves and merged gaps',()=>{
-  for(const species of ['boxHedge','yewHedge']){
+  for(const species of ['boxHedge','yewHedge','hornbeamHedge']){
     const plan=getHedgePlan({...gate,species,gaps:[{segment:0,from:2.1,to:4.1},{segment:0,from:1.9,to:2.9}]})
     let last=Infinity
     for(const lod of tiers){
@@ -51,7 +51,7 @@ test('the opening stays empty at the cut planes, including leaves and merged gap
         }
       }
       assert.equal(cursor,d.index.length)
-      if(lod==='stand')assert.ok(d.index.length/3<500)
+      if(lod==='stand')assert.ok(d.index.length/3<(plan.looseness?1300:500))
     }
     const empty=getPlantData(species,{plan,lod:'mid',growth:0})
     assert.ok(empty.spans.every(s=>!s.count&&!s.start))
@@ -197,4 +197,29 @@ test('the renderer streams one draw per hedge and releases each requested detail
   assert.equal(parent.children.length,0)
   assert.equal(visible(2).length,0)
   assert.throws(()=>createHedge({lod:'macro'}))
+})
+
+test('a loose hornbeam hedge swells inside its nominal size and stays closed between tiers',()=>{
+  const options={species:'hornbeamHedge',path:[[0,0],[4,0],[4,3]],width:.9,height:1.4,seed:5,heightAt:(x,z)=>.05*x-.04*z}
+  const plan=getHedgePlan(options)
+  assert.equal(plan.looseness,hedgeProfiles.hornbeamHedge.looseness)
+  assert.equal(getHedgePlan().looseness,undefined)
+  const joints=plan.spans.map(({index})=>core(getPlantData('hornbeamHedge',{plan,span:index,lod:tiers[index%4]})))
+  for(let i=1;i<joints.length;i++)assert.ok([...joints[i-1]].filter(k=>joints[i].has(k)).length>=9,'open seam at '+i)
+  let last=Infinity
+  for(const lod of tiers){
+    const d=getPlantData('hornbeamHedge',{plan,lod}),p=d.attributes.position
+    assert.ok(d.index.length<last);last=d.index.length
+    for(const {start,count,bounds:{min,max}} of d.spans)for(const v of d.index.subarray(start,start+count))
+      for(let j=0;j<3;j++)assert.ok(p[v*3+j]>=min[j]-1e-6&&p[v*3+j]<=max[j]+1e-6)
+  }
+  const crest=looseness=>{
+    const {attributes:{position:p}}=getPlantData('hornbeamHedge',{path:[[0,0],[12,0]],lod:'far',looseness})
+    const tops=[];for(let i=0;i<p.length;i+=3)if(p[i+2]===0&&p[i+1]>.5)tops.push(p[i+1])
+    return Math.max(...tops)-Math.min(...tops)
+  }
+  assert.ok(crest(1)>crest(0)+.1)
+  assert.notEqual(plan.spans[0].key,getHedgePlan({...options,looseness:.2}).spans[0].key)
+  for(const looseness of [-.1,1.1,NaN])assert.throws(()=>getHedgePlan({looseness}))
+  assert.equal(getHedgePlan({species:'hornbeamHedge',shape:'ball'}).looseness,undefined)
 })

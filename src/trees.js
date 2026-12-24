@@ -215,3 +215,55 @@ export function growConifer({ seed = 1, height = 18, spread = 2.5, whorls = 15, 
   wood.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: m }, () => bark.toArray()).flat(), 3))
   return { wood, leaves }
 }
+
+/**
+ * Columnar evergreen such as the Mediterranean cypress: a spindle of steep sprays around a dark core. `spread` is the largest
+ * radius, `foot` the height of the lowest sprays, `ragged` loosens the outline. Returns `{ wood, leaves }`.
+ */
+export function growCypress({ seed = 1, height = 14, spread = 1.15, foot = 0.5, ragged = 0.5, detail = 'full', green = [0x2c3d24, 0x36482a, 0x24331f, 0x3f4f2e] } = {}) {
+  for (const [k, v] of Object.entries({ height, spread })) if (!(v > 0) || !Number.isFinite(v)) throw new RangeError(k + ' must be more than zero')
+  if (!(foot >= 0 && foot < height)) throw new RangeError('foot must lie between zero and the height')
+  const r = stream(seed * 6151 + 5), low = detail === 'low', pos = [], nor = [], col = [], tones = green.map(g => new THREE.Color(g)), c = new THREE.Color()
+  // Few strong limbs run up the column and leave shallow furrows between them.
+  const ribs = Array.from({ length: 7 }, () => ({ a: r() * 6.28, twist: r.range(-0.35, 0.35), k: r.range(0.1, 0.24) }))
+  const crown = height - foot
+  const outline = t => (0.5 + 0.5 * Math.min(1, t / 0.2) ** 0.6) * Math.max(0, 1 - t ** 1.7) ** 0.72 + 0.015
+  const radius = (t, a) => {
+    let k = 0.86
+    for (const b of ribs) k += b.k * (Math.max(0, Math.cos(a - b.a - b.twist * t * 6)) ** 6 - 0.16)
+    return spread * outline(t) * k * (1 + ragged * 0.09 * Math.sin(t * 31 + a * 2 + seed))
+  }
+  const put = (p, n, k) => { pos.push(p.x, p.y, p.z); nor.push(n.x, n.y, n.z); col.push(c.r * k, c.g * k, c.b * k) }
+  const at = (t, a, k) => { const q = radius(t, a) * k; return new THREE.Vector3(Math.cos(a) * q, foot + t * crown, Math.sin(a) * q) }
+  // Dark core, so that no daylight shows through.
+  const rings = low ? 8 : 18, sides = low ? 7 : 12
+  c.copy(tones[2]).multiplyScalar(0.55)
+  for (let j = 0; j < rings; j++) for (let i = 0; i < sides; i++) {
+    const P = (u, v) => at(v / rings, u / sides * 6.2832, 0.8), q = [P(i, j), P(i, j + 1), P(i + 1, j + 1), P(i + 1, j)]
+    for (const k of [0, 1, 2, 0, 2, 3]) put(q[k], new THREE.Vector3(q[k].x, spread * 0.3, q[k].z).normalize(), 1)
+  }
+  // Sprays: pointed blades in pairs, pressed to the column, tips standing free.
+  const count = Math.round((low ? 70 : 420) * crown * Math.sqrt(spread)), size = low ? 2.1 : 1, side = new THREE.Vector3(), up = new THREE.Vector3(), out = new THREE.Vector3(), n = new THREE.Vector3()
+  for (let i = 0; i < count; i++) {
+    const t = r() ** 1.12 * 0.985, a = r() * 6.2832, o = at(t, a, r.range(0.76, 1)), l = size * r.range(0.2, 0.46) * (1 - t * 0.35), w = l * r.range(0.13, 0.2)
+    out.set(Math.cos(a), 0, Math.sin(a)); side.set(-out.z, 0, out.x)
+    up.set(0, 1, 0).addScaledVector(out, r.range(0.04, 0.34) - 0.3 * Math.max(0, t - 0.6)).addScaledVector(side, r.range(-0.22, 0.22)).normalize()
+    side.applyAxisAngle(up, r.range(-1.1, 1.1))
+    c.copy(r.pick(tones)).multiplyScalar(r.range(0.75, 1.3))
+    n.copy(out).multiplyScalar(0.9).addScaledVector(side, r.range(-0.35, 0.35)); n.y += 0.32; n.normalize()
+    const tip = o.clone().addScaledVector(up, l), mid = o.clone().addScaledVector(up, l * 0.42)
+    for (const s of [-1, 1]) {
+      put(o, n, 0.55); put(mid.clone().addScaledVector(side, s * w).addScaledVector(out, 0.02), n, 0.95); put(tip, n, 1.2)
+      if (!low) {
+        const b = o.clone().addScaledVector(up, l * 0.12)
+        put(b, n, 0.6); put(b.clone().addScaledVector(side, s * w * 1.7).addScaledVector(up, l * 0.5), n, 1.1); put(mid, n, 0.9)
+      }
+    }
+  }
+  const leaves = new THREE.BufferGeometry()
+  for (const [k, v] of [['position', pos], ['normal', nor], ['color', col]]) leaves.setAttribute(k, new THREE.Float32BufferAttribute(v, 3))
+  const long = Math.min(height * 0.6, foot + 2), stem = spread * 0.16
+  const wood = new THREE.CylinderGeometry(stem * 0.7, stem, long + 0.1, low ? 6 : 10, 1, true).translate(0, long / 2 - 0.1, 0), bark = new THREE.Color(0x5b4b3e)
+  wood.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: wood.attributes.position.count }, () => bark.toArray()).flat(), 3))
+  return { wood, leaves }
+}

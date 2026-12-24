@@ -1,7 +1,7 @@
 import {MathUtils} from 'three'
 import {random,cellSeed} from './seed.js'
 import {plantBuilder,helpers} from './plants.js'
-import {getHedgePlan,hedgeProfiles,fringeDepth} from './hedge-plan.js'
+import {getHedgePlan,hedgeProfiles,hedgeSwell,fringeDepth} from './hedge-plan.js'
 
 const {paint,vec,turn}=helpers
 const {lerp,clamp}=MathUtils
@@ -18,12 +18,12 @@ export function hedgeShape(species,options,lod){
   if(which!=null&&(!Number.isInteger(which)||!spans[which]))throw new RangeError('Unknown hedge span')
   const level=['stand','far','mid','near'].indexOf(lod)
   const b=plantBuilder(species),profile=hedgeProfiles[species]
-  const yew=species==='yewHedge',half=width*.5
+  const yew=species==='yewHedge',broad=species==='hornbeamHedge',half=width*.5
   const depth=fringeDepth(plan)
-  const base=paint(profile.green,yew?0x5b6740:0x938339,.18)
-  const foot=paint(profile.shade,yew?0x384325:0x5b5531,.08)
+  const base=paint(profile.green,yew?0x5b6740:broad?0x8a5528:0x938339,.18)
+  const foot=paint(profile.shade,yew?0x384325:broad?0x5a4026:0x5b5531,.08)
   const leaves=Array.from({length:6},(_,i)=>{
-    const mat=paint(profile.green,yew?0x877444:0xaf964c,.55,1)
+    const mat=paint(profile.green,yew?0x877444:broad?0xb0713a:0xaf964c,.55,1)
     mat.a.lerp(paint(profile.tips,0,0).a,(i/5)**1.91*.72)
     mat.b.multiplyScalar(.71+.36*i/5)
     return mat
@@ -58,7 +58,7 @@ export function hedgeShape(species,options,lod){
     return excess<=0?value:maximum-edge*edge/(edge+excess)
   }
   function sprig(root,face,right,across,ground,budget,number,hash,clearance=depth*.62,ceiling=ground+height,floor=ground){
-    if(level<2||level===2&&number%3!==0||budget<.23)return
+    if(level<2||level===2&&number%(broad?2:3)!==0||budget<.23)return
     const rng=random(cellSeed(hash,number,variant+37))
     const spin=rng()*turn
     const cols=yew?5:3
@@ -70,7 +70,7 @@ export function hedgeShape(species,options,lod){
       const dir=right.clone().multiplyScalar(Math.cos(a)).addScaledVector(across,Math.sin(a))
       const side=vec().crossVectors(face,dir).normalize()
       const size=len*(.79+.41*rng())*scale
-      const w=size*(yew?.143:.342)*(level===2?1.34:1)
+      const w=size*(yew?.143:broad?.31:.342)*(level===2?1.34:1)
       const lift=.28+.64*rng(),mat=leaves[Math.floor(rng()*6)]
       const start=root.clone().addScaledVector(stalk,yew?size*.084*j:0)
       const end=start.clone().addScaledVector(dir,size).addScaledVector(face,size*lift)
@@ -124,15 +124,17 @@ export function hedgeShape(species,options,lod){
     // The returned ends share their actual outer corners, even at a miter.
     const side=[[.902,0,-.08],[.992,.132,.02],[1,.617,.035],[.968,.909,.234],[.817,.984,.852]]
     const ring=[...side.map(([x,t,n])=>[-x,t,n]),[0,1,1],...side.slice().reverse()]
+    const swell=(k,w)=>w?hedgeSwell(plan,k.x,k.z,w<0?-1:1):1,crest=k=>hedgeSwell(plan,k.x,k.z,0)
     const floorY=(k,w)=>lerp(k.base,w<0?k.right:k.left,Math.abs(w))
-    const offset=(k,w,t)=>{
+    const offset=(k,edge,t)=>{
+      const w=edge*swell(k,edge)
       const x=k.x+k.nx*w*half,z=k.z+k.nz*w*half
       const low=floorY(k,w)
       const shift=inset*((startCap?1-k.s/length:0)-(endCap?k.s/length:0))
-      return vec(x+axis.x*shift,lerp(low,k.base+roof,t),z+axis.z*shift)
+      return vec(x+axis.x*shift,lerp(low,k.base+roof*crest(k),t),z+axis.z*shift)
     }
     const selected=[0]
-    const step=span.kind==='bend'?[4,3,2,1][level]:[1e9,8,3,1][level]
+    const step=span.kind==='bend'?[4,3,2,1][level]:(plan.looseness?[7,4,2,1]:[1e9,8,3,1])[level]
     for(let i=1;i<last;i++){
       const a=sections[selected.at(-1)],k=sections[i],j=i+1
       const f=(k.s-a.s)/(sections[j].s-a.s)
@@ -155,7 +157,7 @@ export function hedgeShape(species,options,lod){
         const n=right.clone().multiplyScalar(Math.sign(w)*Math.sqrt(1-ny*ny)).addScaledVector(up,ny)
         const shade=(.64+.46*Math.min(1,t*2.7)+.16*ny)*(1+.16*noise)*[1.245,1.19,1.035,.95][level]
         const v=w<0?height*t+width*(1+w)*.5:perimeter-height*t-width*(1-w)*.5
-        const ground=floorY(k,lateral)
+        const ground=floorY(k,lateral*swell(k,lateral))
         bases.push(ground)
         slot.push(vertex(q,n,t===0?foot:base,k.s,v,shade,q,ground))
         points.push(q)
@@ -169,11 +171,11 @@ export function hedgeShape(species,options,lod){
         cap(points,face,k.base,level<2?1.14:1.02,bases)
         // The inset reserves space for the clipped flush of growth at a gate.
         const area=width*height,rng=random(cellSeed(hash,i,87))
-        const size=Math.min(3000,Math.ceil(area*(yew?126:144)))
+        const size=Math.min(3000,Math.ceil(area*(yew?126:broad?74:144)))
         if(level>1)for(let j=0;j<size;j++){
           const t=(j+rng())/size,w=(rng()*2-1)*.92
           const root=offset(k,w*inner,.058+.842*t)
-          sprig(root,face,right,up,floorY(k,w*inner),Math.min(1,inset/depth/.71),j,hash+i+1,inset*.93,k.base+height)
+          sprig(root,face,right,up,floorY(k,w*inner*swell(k,w)),Math.min(1,inset/depth/.71),j,hash+i+1,inset*.93,k.base+height)
         }
       }
       prev=slot
@@ -186,7 +188,7 @@ export function hedgeShape(species,options,lod){
         const w=half*sign
         const reach=Math.hypot(hi.x-lo.x+(hi.nx-lo.nx)*w,hi.z-lo.z+(hi.nz-lo.nz)*w)
         const area=reach*(sign?height:width)
-        const sites=Math.min(1536,Math.ceil(area*(yew?119:127)))
+        const sites=Math.min(1536,Math.ceil(area*(yew?119:broad?64:127)))
         const rng=random(cellSeed(hash,i,sign+4))
         for(let j=0;j<sites;j++){
           serial++
@@ -199,7 +201,7 @@ export function hedgeShape(species,options,lod){
           const root=offset(k,side*inner,sign?.033+.898*t:1-.072*side**6)
           const face=sign?right.clone().multiplyScalar(sign):up
           root.addScaledVector(face,-depth*.095)
-          const ground=floorY(k,side*inner)
+          const ground=floorY(k,side*inner*swell(k,side))
           const room=Math.min((root.y-ground)/(2.55*depth),
             startCap?((root.x-one.x)*axis.x+(root.z-one.z)*axis.z)/(2.55*depth):1,
             endCap?((end.x-root.x)*axis.x+(end.z-root.z)*axis.z)/(2.55*depth):1)
@@ -288,18 +290,18 @@ export function hedgeShape(species,options,lod){
 
 // One tile per species supplies the fine leaf layer. Little branch tips
 // overlap on a darker bed. Bytes are linear masks, with wrap at every edge.
-export function hedgePixels(yew=false){
-  const n=256,data=new Uint8Array(n*n*4),rng=random(yew?317:221)
+export function hedgePixels(yew=false,broad=false){
+  const n=256,data=new Uint8Array(n*n*4),rng=random(yew?317:broad?409:221)
   const relief=new Float32Array(n*n)
-  const clusters=yew?1140:824
+  const clusters=yew?1140:broad?430:824
   for(let i=0;i<clusters;i++){
     const x=rng()*n,y=rng()*n,a=rng()*turn
-    const light=rng(),reach=(yew?13:9)*(.7+.6*rng()),leaves=yew?10:6
+    const light=rng(),reach=(yew?13:broad?15:9)*(.7+.6*rng()),leaves=yew?10:6
     for(let j=0;j<leaves;j++){
       const d=reach*j/leaves,angle=a+(j%2?1:-1)*((yew?.69:1.04)+rng()*.59-j*.052)
       const dx=Math.cos(angle),dy=Math.sin(angle)
       const u=x+Math.cos(a)*d,v=y+Math.sin(a)*d
-      const len=(yew?12:9)*(.75+rng()*.49),width=(yew?1.13:2.86)*(.71+.52*rng())
+      const len=(yew?12:broad?16:9)*(.75+rng()*.49),width=(yew?1.13:broad?4.6:2.86)*(.71+.52*rng())
       const loX=Math.floor(Math.min(u,u+dx*len)-width-1),loY=Math.floor(Math.min(v,v+dy*len)-width-1)
       const hiX=Math.ceil(Math.max(u,u+dx*len)+width+1),hiY=Math.ceil(Math.max(v,v+dy*len)+width+1)
       const flip=rng()-.5

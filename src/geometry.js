@@ -86,6 +86,7 @@ const dataMaps={
   climber:{channels:['palmate veins','leaflet veins','leaf pigment','tissue grain'],wrap:'clamp',generate:climberPixels},
   boxHedge:{channels:hedgeChannels,wrap:'repeat',generate:()=>hedgePixels(false)},
   yewHedge:{channels:hedgeChannels,wrap:'repeat',generate:()=>hedgePixels(true)},
+  hornbeamHedge:{channels:hedgeChannels,wrap:'repeat',generate:()=>hedgePixels(false,true)},
   produce:{channels:['leaf veins','leaf relief','fruit streaks','cuticle pores'],wrap:'clamp',generate:producePixels},
   rootSkin:{channels:['scars','grain','eyes','eye rim'],wrap:'clamp',generate:storagePixels},
   gardenLeaf:{channels:['midrib','puckering','branch veins','margin'],wrap:'clamp',generate:gardenLeafPixels},
@@ -294,8 +295,8 @@ function herbPose(s){
 }
 
 function hedgePose(s){
-  const {attributes:a,growth,wetness,drought,maturity,season}=s
-  const dry=sat(.76*drought+.21*seasonalDrying(season)+.22*ramp(.69,1,maturity))
+  const {attributes:a,growth,wetness,drought,maturity,season,info}=s
+  const dry=sat(.76*drought+(info.profile.turn??.21)*seasonalDrying(season)+.22*ramp(.69,1,maturity))
   const old=new Color()
   return (i,out)=>{
     if(!growth)return false
