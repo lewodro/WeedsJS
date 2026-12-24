@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {MeshBasicMaterial} from 'three'
-import {growConifer,growTree,plantTrees,treeForms} from 'weedsjs/trees'
+import {growConifer,growCypress,growTree,plantTrees,treeForms} from 'weedsjs/trees'
 
 const triangles=t=>(t.leaves.attributes.position.count+(t.wood.index?.count??t.wood.attributes.position.count))/3
 const box=g=>{g.computeBoundingBox();return g.boundingBox}
@@ -38,4 +38,13 @@ test('planting makes two draws for each tree in use',()=>{
 })
 test('unknown forms and bad amounts are refused',()=>{
   assert.throws(()=>growTree('palm'),/Unknown tree form/);assert.throws(()=>growTree('pear',{density:-1}),RangeError)
+})
+test('a cypress is a slim closed column with a light version',()=>{
+  const full=growCypress({seed:4,height:12,spread:1}),low=growCypress({seed:4,height:12,spread:1,detail:'low'}),l=box(full.leaves)
+  for(const g of [full.wood,full.leaves,low.leaves])for(const a of Object.values(g.attributes))assert.ok(a.array.every(Number.isFinite))
+  assert.ok(Math.abs(l.max.y-12)<.6,'top '+l.max.y);assert.ok(l.min.y>=.3);assert.ok(l.max.x<1.5&&l.max.x>.7)
+  assert.ok(box(full.wood).min.y<0&&triangles(low)<triangles(full)*.15)
+  const of=seed=>growCypress({seed,detail:'low'}).leaves.attributes.position.array.join()
+  assert.equal(of(2),of(2));assert.notEqual(of(2),of(5))
+  assert.throws(()=>growCypress({height:0}),RangeError);assert.throws(()=>growCypress({foot:99}),RangeError)
 })
