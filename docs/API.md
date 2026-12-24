@@ -4,7 +4,7 @@
 
 [Plants](#individual-plant-geometry) · [Harvest](#harvest) · [Terrain](#terrain-and-fixed-roots) · [Woodland](#primeval-woodland) · [Stands](#distant-stands) · [Seasons](#seasonal-collection) · [Grass](#grass-settings) · [Crops](#crops) · [Vineyards](#vineyards) · [Staked vines](#staked-vines) · [Biomes](#biomes) · [Flower strips](#flower-strips-and-habitat-masks) · [Surface](#surface-and-lighting) · [Growth](#growth-and-mowing) · [Wind](#shared-weather) · [Contact](#plant-contact) · [Performance](#costs-and-limits)
 
-[Individual geometry](#individual-plant-geometry) · [Scientific names](#scientific-names) · [Typed arrays](#buffers-for-another-renderer) · [Raw templates](#original-template-attributes) · [Mowing](#ground-cover-and-mowing) · [Ponds](#ponds-and-shallow-water) · [Formal gardens](#formal-gardens) · [Trees](#orchard-and-woodland-trees) · [Flowering shrubs](#flowering-shrubs) · [Turf for WebGL](#turf-for-the-classic-renderer) · [Groves for WebGL](#groves-for-the-classic-renderer) · [Wall plants](#wall-plants) · [Moss and lichens](#moss-and-lichens)
+[Individual geometry](#individual-plant-geometry) · [Scientific names](#scientific-names) · [Typed arrays](#buffers-for-another-renderer) · [Raw templates](#original-template-attributes) · [Leaf coats](#leaf-coats) · [Mowing](#ground-cover-and-mowing) · [Ponds](#ponds-and-shallow-water) · [Formal gardens](#formal-gardens) · [Trees](#orchard-and-woodland-trees) · [Flowering shrubs](#flowering-shrubs) · [Turf for WebGL](#turf-for-the-classic-renderer) · [Groves for WebGL](#groves-for-the-classic-renderer) · [Wall plants](#wall-plants) · [Moss and lichens](#moss-and-lichens)
 
 ## Individual plant geometry
 
@@ -772,6 +772,27 @@ const changed = grove.update(camera, seconds, wind)
 - **Light** · `glow` sets how much sunlight passes through the leaves towards the viewer. The materials you pass in are cloned and stay unchanged.
 - **Shadows** · `update` returns how many trees changed their detail. A host with a still shadow map draws it again when that is more than zero.
 - **Limits** · Shadows do not follow the wind and details change without a fade.
+
+## Leaf coats
+
+The subpath `weedsjs/coat` covers whole facades and clipped hedges with a closed coat of real leaves on `WebGLRenderer`. For a single trained climber use [`createWallPlant`](#wall-plants). See the [example page](../lab/coat.js).
+
+```js
+import { boxFaces, createCoat } from 'weedsjs/coat'
+
+// Vertex colours and both sides are needed, the rest is up to you.
+const material = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.8 })
+const wall = createCoat([{ matrix, width: 10, height: 6, openings: [{ x0: 2, x1: 3, y0: 1, y1: 2.4 }] }],
+  { material, depth: 0.32, clump: 0.5, seed: 4 })
+const hedge = createCoat(boxFaces({ length: 6, width: 0.7, height: 0.9 }), { material, leaf: 'box', size: 0.05, density: 1100, depth: 0.06 })
+```
+
+- **Faces** · Each has `width` and `height` in metres and a `matrix` that places it: x along the wall, y up, z out of it. A face may override every option. `boxFaces` returns the flanks and the top of a hedge. Put a dark body inside, since the coat is a skin.
+- **Shape** · `leaf` is `bostonIvy`, `ivy`, `box` or `hornbeam`, `size` the blade length, `density` leaves per square metre. `depth` is how far the coat stands off the wall. `clump` is the width of its cushions and 0 leaves it smooth. `colours` replaces the tones.
+- **Gaps** · `openings` are cut with margins up to `ragged` metres deep. `allow(x, y)` returns from 0 to 1 how likely a leaf grows at a point.
+- **Detail** · `detail: 'full' | 'mid' | 'low'` keeps all, 40 % or 14 % of the leaves and enlarges them to the same cover.
+- **Raw data** · `growCoat(options)` returns `{ count, matrices, colours }` and `coatBlade(leaf, size)` one blade, for your own batches.
+- **Limits** · The leaves stand still. There are no stems, so a thin coat shows the bare wall between its leaves.
 
 ## Wall plants
 
