@@ -35,3 +35,13 @@ test('refresh samples the ground again',()=>{
   turf.update(c);seen=0;turf.update(c);assert.equal(seen,1);turf.refresh();turf.update(c);assert.ok(seen>1000)
 })
 test('bad settings are refused',()=>{assert.throws(()=>createTurf({height:0}),RangeError);assert.throws(()=>createTurf({rings:[]}),RangeError)})
+test('tiles without grass are skipped, those with a corner of it stay',()=>{
+  const drawn=turf=>turf.rings.map(m=>m.count),bare=createTurf({sample(x,z,o){o.cover=0}});bare.update(lookFrom(0,1.7,0));assert.deepEqual(drawn(bare).slice(0,2),[0,0])
+  const half=createTurf({sample(x,z,o){o.cover=z>0?1:0}}),full=createTurf(),c=lookFrom(0,1.7,0);half.update(c);full.update(c)
+  half.rings.forEach((m,i)=>{
+    assert.ok(m.count>0&&m.count<full.rings[i].count,'ring '+i)
+    const T=turfRings[i].tile,at=r=>new Set(Array.from({length:r.count},(_,k)=>r.instanceMatrix.array[k*16+12]+','+r.instanceMatrix.array[k*16+14])),kept=at(m)
+    for(const k of at(full.rings[i]))if(+k.split(',')[1]+T>0)assert.ok(kept.has(k),'ring '+i+' lost '+k)
+  })
+  let grows=0;const later=createTurf({sample(x,z,o){o.cover=grows}});later.update(c);grows=1;later.refresh();later.update(c);assert.ok(later.rings[0].count>0)
+})
