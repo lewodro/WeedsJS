@@ -147,6 +147,39 @@ export function plantTrees(prototypes, places, { wood, leaves }) {
   return group
 }
 
+/**
+ * Pollard such as a willow cut back every few years: a short stout trunk with a swollen head and straight rods in a sheaf.
+ * `height` is the total height, `trunk` the height of the head, `girth` the radius of the trunk, `spread` how far the rods lean out (0 to 1).
+ * `density: 0` shows bare rods as in winter. Returns `{ wood, leaves, nodes }` like `growTree`.
+ */
+export function growPollard({ seed = 1, height = 4.6, trunk = 1.8, girth = 0.24, rods = 64, spread = 0.55, density = 1, detail = 'full', leaf = [0.11, 0.022], green = [0x7d8a4e, 0x8d9a5c, 0x6a7842], bark = 0x5d5344 } = {}) {
+  for (const [k, v] of Object.entries({ height, trunk, girth, rods })) if (!(v > 0) || !Number.isFinite(v)) throw new RangeError(k + ' must be more than zero')
+  if (trunk >= height) throw new RangeError('trunk must be shorter than the whole tree')
+  if (!(density >= 0) || !Number.isFinite(density)) throw new RangeError('density must be zero or more')
+  if (!['full', 'mid', 'low', 'far'].includes(detail)) throw new RangeError('Unknown tree detail: ' + detail)
+  const level = { full: [1, 6, 13, 1], mid: [0.7, 4, 8, 1.7], low: [0.4, 3, 5, 3], far: [0.2, 2, 3, 5.2] }[detail], r = stream(seed * 4391 + 29), nodes = []
+  const add = (p, parent, dir, radius) => { nodes.push({ p, parent, dir, radius, kids: [] }); if (parent >= 0) nodes[parent].kids.push(nodes.length - 1); return nodes.length - 1 }
+  // Trunk with a slight lean, widest at the head where the cuts have healed over.
+  const lean = new THREE.Vector3(r.range(-0.14, 0.14), 1, r.range(-0.14, 0.14)).normalize(), parts = detail === 'far' ? 2 : 6
+  let last = add(new THREE.Vector3(0, -0.1, 0), -1, lean.clone(), girth * 1.15)
+  for (let i = 1; i <= parts; i++) { const t = i / parts, d = lean.clone(); d.x += r.range(-0.07, 0.07); d.z += r.range(-0.07, 0.07); d.normalize(); last = add(nodes[last].p.clone().addScaledVector(d, (trunk + 0.1) / parts), last, d, girth * (t < 0.6 ? 1 : 1 + (t - 0.6) * 1.1)) }
+  const top = add(nodes[last].p.clone().addScaledVector(lean, girth * 0.9), last, lean.clone(), girth * 0.85), head = nodes[last].p, count = Math.max(6, Math.round(rods * level[0])), tip = 0.004 * Math.min(level[3], 2.5)
+  const f = { bark, green, leaf: [leaf[0] * level[3], leaf[1] * level[3] * (detail === 'far' ? 1.5 : 1)], clusters: level[2], step: (height - trunk) / level[1], tip, centre: trunk + (height - trunk) * 0.4, crown: [height * 0.3, (height - trunk) / 2, height * 0.3] }
+  for (let i = 0; i < count; i++) {
+    // Even spread over the head: upright rods in the middle, leaning ones at the rim.
+    const q = Math.sqrt((i + 0.5) / count), a = i * 2.39996 + r.range(-0.2, 0.2), out = new THREE.Vector3(Math.cos(a), 0, Math.sin(a)), tilt = q * spread * r.range(0.8, 1.25), length = (height - trunk) * r.range(0.78, 1.04) * (1 - 0.16 * q), thick = r.range(0.011, 0.02) * Math.min(level[3], 2)
+    const d = new THREE.Vector3(0, 1, 0).addScaledVector(out, tilt * 1.5).normalize()
+    let at = add(head.clone().addScaledVector(out, girth * 1.1 * q).addScaledVector(lean, girth * (0.75 - 0.6 * q)), top, d.clone(), thick)
+    for (let k = 1; k <= level[1]; k++) {
+      d.y += 0.13 * 6 / level[1] * tilt; d.x += r.range(-0.045, 0.045); d.z += r.range(-0.045, 0.045); d.normalize()
+      at = add(nodes[at].p.clone().addScaledVector(d, length / level[1]), at, d.clone(), thick + (tip - thick) * k / level[1])
+    }
+  }
+  // Rods bear leaves from about a third of their length.
+  const bearing = nodes.map(n => n.p.y > trunk + (height - trunk) * 0.24 ? { ...n, radius: 0 } : { ...n, radius: Infinity })
+  return { wood: limbs(nodes, f), leaves: foliage(bearing, f, r, { density }), nodes: nodes.length }
+}
+
 /** Pine or spruce for whole woods: straight stem and whorls of drooping boughs, a few hundred triangles. Returns `{ wood, leaves }`. */
 export function growConifer({ seed = 1, height = 18, spread = 2.5, whorls = 15, arms = 8, green = [0x2f4327, 0x3a5030, 0x283a24] } = {}) {
   const r = stream(seed), pos = [], col = [], c = new THREE.Color(), tones = green.map(g => new THREE.Color(g))
