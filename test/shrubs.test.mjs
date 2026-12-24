@@ -35,3 +35,7 @@ test('shrubs are planted like trees',()=>{
 test('unknown forms, levels and amounts are refused',()=>{
   assert.throws(()=>growShrub('cactus'),/Unknown shrub form/);assert.throws(()=>growShrub('azalea',{detail:'far'}),RangeError);assert.throws(()=>growShrub('azalea',{bloom:2}),RangeError)
 })
+test('canes arch out of the bramble and come down again',()=>{
+  const wide=box(growShrub('bramble',{detail:'mid'}).wood),tight=box(growShrub('bramble',{detail:'mid',form:{whips:undefined}}).wood)
+  assert.ok(wide.max.x-wide.min.x>(tight.max.x-tight.min.x)+.4);assert.ok(wide.min.y>-.3&&wide.max.y<2.2)
+})
