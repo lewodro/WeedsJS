@@ -84,3 +84,12 @@ test('a pollard is a sheaf of rods on a short trunk',()=>{
   assert.deepEqual(of().leaves.attributes.position.array,full.leaves.attributes.position.array)
   assert.throws(()=>of({trunk:9}),RangeError);assert.throws(()=>of({detail:'none'}),RangeError);assert.throws(()=>of({rods:0}),RangeError)
 })
+test('a plane tree has lobed leaves and patchy bark',()=>{
+  const plane=growTree('plane',{seed:2,detail:'mid'}),plain=growTree('plane',{seed:2,detail:'mid',form:{lobes:0,flakes:undefined}})
+  const tones=g=>{const a=g.attributes.color.array,s=new Set();for(let i=0;i<a.length;i+=3)s.add((a[i]/a[i+2]).toFixed(2));return s.size}
+  assert.ok(tones(plane.wood)>3);assert.ok(tones(plain.wood)<3)
+  assert.ok(plane.leaves.attributes.position.count>plain.leaves.attributes.position.count)
+  assert.deepEqual(plane.wood.attributes.position.array,plain.wood.attributes.position.array)
+  const full=triangles(growTree('plane',{seed:2}));assert.ok(full<190000,'full '+full)
+  assert.throws(()=>growTree('plane',{form:{lobes:1.5}}),RangeError)
+})

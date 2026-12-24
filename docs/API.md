@@ -682,7 +682,7 @@ scene.add(plantTrees(trees, [
 ], { wood, leaves }))
 ```
 
-- **Forms** · `apple`, `pear`, `cherry`, `broad`, `umbrellaPine`, `poplar`, `shrub` and `citrus`, a small standard about two metres tall for tubs. Pass an object with the fields of `treeForms.apple` for your own, or change single ones with `{ form: { trunk: 1.2 } }`. `trunk`, `crown` and `centre` are metres.
+- **Forms** · `apple`, `pear`, `cherry`, `broad`, `plane` with lobed leaves and flaking bark (fields `lobes` and `flakes`), `umbrellaPine`, `poplar`, `shrub` and `citrus`, a small standard about two metres tall for tubs. Pass an object with the fields of `treeForms.apple` for your own, or change single ones with `{ form: { trunk: 1.2 } }`. `trunk`, `crown` and `centre` are metres.
 - **Detail** · Grow a few trees and place them often. `detail: 'mid'` suits trees from about 15 m. `detail: 'low'` uses fewer twigs and larger leaves for trees beyond about 60 m. `detail: 'far'` keeps the outline with fewer than 700 triangles for hedgerows, orchards and woods beyond about 120 m. `density` thins the foliage, `density: 0` leaves a bare tree and `blossom` from 0 to 1 sets flowering twigs.
 - **Fruit** · `fruit` from 0 to 1 is the share of twigs that bear, on `apple`, `pear`, `cherry` and `citrus`. `fruitColour` changes the colour, for example `0xd8c23a` for lemons. Fruit joins the leaf geometry, so a tree stays two draws. `detail: 'far'` leaves it out.
 - **Cypress** · `growCypress({ seed, height, spread, foot, ragged, detail })` grows a columnar evergreen for `plantTrees`. `spread` is the largest radius, `foot` the height of the lowest sprays. `detail: 'low'` keeps the outline with about a tenth of the triangles, `'far'` with about a fiftieth.
