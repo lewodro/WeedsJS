@@ -6,6 +6,7 @@ import {growConifer,growCypress,growTree,plantTrees} from '../src/trees.js'
 
 // `?view=far` sets the light level for distant trees beside the middle one, near by and 120 m away.
 // `?view=conifers` shows the four needle trees, `&at=near` a bough of each, `&at=far` the lighter levels.
+// `?view=fruit` shows bearing trees and small citrus standards.
 // Two orchard rows, a poplar, a broad tree, a row of cypresses and the edge of a pine wood.
 const scene=new THREE.Scene(),renderer=new THREE.WebGLRenderer({antialias:true}),view=new URLSearchParams(location.search).get('view'),near=view==='near'
 scene.background=new THREE.Color(0xc3d2dc);scene.fog=new THREE.Fog(0xc3d2dc,60,190)
@@ -45,6 +46,12 @@ if(view==='conifers'){
     for(const [k,detail] of (at==='far'?['full','mid','low']:['full']).entries())scene.add(plantTrees([growNeedleTree(kind,{seed:i+2,detail})],[{at:[-15+i*10,0,-k*16]}],{wood:materials.wood,leaves:needles}))
   }
   if(at==='near'){camera.position.set(-10.5,2,5.4);controls.target.set(-14,3.2,0)}else if(at==='larch'){camera.position.set(9.5,3,5);controls.target.set(5,4.5,0)}else if(at==='pine'){camera.position.set(20,8,5);controls.target.set(15,11,0)}else{camera.position.set(0,at==='far'?16:8,at==='far'?54:42);controls.target.set(0,8.5,-6)}
+}
+if(view==='fruit'){
+  scene.clear();scene.add(sun,new THREE.HemisphereLight(0xdfeaf5,0x8f9a62,2.3),ground)
+  const set=[growTree('citrus',{seed:1,fruit:.16}),growTree('citrus',{seed:2,fruit:.14,fruitColour:0xd8c23a}),growTree('citrus',{seed:3,fruit:.08,blossom:.25}),growTree('apple',{seed:1,fruit:.3}),growTree('pear',{seed:2,fruit:.3}),growTree('cherry',{seed:3,fruit:.35})]
+  scene.add(plantTrees(set,[0,1,2].map(i=>({at:[-1.8+i*1.8,0,2],tree:i})).concat([3,4,5].map((t,i)=>({at:[-7+i*7,0,-6],tree:t}))),materials))
+  camera.position.set(0,1.9,8.4);controls.target.set(0,1.75,0)
 }
 controls.update()
 const draw=()=>renderer.render(scene,camera),fit=()=>{renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();draw()}
