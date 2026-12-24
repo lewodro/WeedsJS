@@ -196,6 +196,7 @@ export const plantTaxa=Object.freeze({
   houseVine:grape,
   boxHedge:name('Buxus sempervirens'),
   yewHedge:name('Taxus baccata'),
+  hornbeamHedge:name('Carpinus betulus'),
 
   cushionMoss:reference('Leucobryum glaucum'),
   featherMoss:reference('Pleurozium schreberi'),
