@@ -1,9 +1,9 @@
 import * as THREE from 'three'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js'
-import {growConifer,growTree,plantTrees} from '../src/trees.js'
+import {growConifer,growCypress,growTree,plantTrees} from '../src/trees.js'
 
-// Two orchard rows, a poplar, a broad tree and the edge of a pine wood.
+// Two orchard rows, a poplar, a broad tree, a row of cypresses and the edge of a pine wood.
 const scene=new THREE.Scene(),renderer=new THREE.WebGLRenderer({antialias:true}),near=new URLSearchParams(location.search).get('view')==='near'
 scene.background=new THREE.Color(0xc3d2dc);scene.fog=new THREE.Fog(0xc3d2dc,60,190)
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.toneMapping=THREE.NeutralToneMapping
@@ -21,6 +21,8 @@ places.push({at:[-14,0,3],tree:4},{at:[12,0,2.5],tree:4,turn:2},{at:[17,0,-8],tr
 const pines=[1,2,3].map(seed=>growConifer({seed,height:15+seed})),wood=[]
 for(let i=0;i<420;i++){const h=n=>Math.abs(Math.sin(i*n)*43758.5453)%1;wood.push({at:[-95+190*h(12.98),0,-34-40*h(78.23)],tree:i%3,turn:h(3.7)*6.28,scale:.75+.45*h(9.1),tone:.75+.4*h(5.3)})}
 scene.add(plantTrees(trees,places,materials),plantTrees(pines,wood,materials))
+const columns=[1,2,3].map(seed=>growCypress({seed,height:11+seed,spread:1+.1*seed}))
+scene.add(plantTrees(columns,Array.from({length:7},(_,i)=>({at:[-26+i*3.1,0,-19-(i%2)],tree:i%3,turn:i*2.1,scale:.9+.05*(i%4)})),materials))
 const camera=new THREE.PerspectiveCamera(near?38:36,1,.1,400),controls=new OrbitControls(camera,renderer.domElement)
 if(near){camera.position.set(4,1.7,6);controls.target.set(7.4,3.1,-1)}else{camera.position.set(-4,5.5,33);controls.target.set(-1,5,-6)}
 controls.update()

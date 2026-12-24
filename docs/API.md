@@ -665,7 +665,7 @@ The [garden view](https://maxliebscher.github.io/WeedsJS/plants.html?site=formal
 
 ## Orchard and woodland trees
 
-The subpath `weedsjs/trees` grows fruit trees, broad trees, poplars and shrubs with real branches and leaf blades, and light conifers for a whole wood. It runs on the CPU and needs only Three.js. See the [example page](../lab/trees.js).
+The subpath `weedsjs/trees` grows fruit trees, broad trees, poplars and shrubs with real branches and leaf blades, columnar cypresses, and light conifers for a whole wood. It runs on the CPU and needs only Three.js. See the [example page](../lab/trees.js).
 
 ```js
 import * as THREE from 'three'
@@ -681,6 +681,7 @@ scene.add(plantTrees(trees, [
 
 - **Forms** · `apple`, `pear`, `cherry`, `broad`, `poplar` and `shrub`. Pass an object with the fields of `treeForms.apple` for your own, or change single ones with `{ form: { trunk: 1.2 } }`. `trunk`, `crown` and `centre` are metres.
 - **Detail** · Grow a few trees and place them often. `detail: 'low'` uses fewer twigs and larger leaves for trees beyond about 60 m. `density` thins the foliage, `density: 0` leaves a bare tree and `blossom` from 0 to 1 sets flowering twigs.
+- **Cypress** · `growCypress({ seed, height, spread, foot, ragged, detail })` grows a columnar evergreen for `plantTrees`. `spread` is the largest radius, `foot` the height of the lowest sprays. `detail: 'low'` keeps the outline with about a tenth of the triangles.
 - **Light** · Leaf normals point out of the crown, so a tree shades as one body.
 - **Limits** · Trees do not sway and carry no fruit yet. Growing a full tree takes a moment, so do it once or in a worker.
 
