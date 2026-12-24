@@ -27,7 +27,14 @@ export function createTurfWindow(sample,{size,cell}){
     ci=a;cj=b;box.set(a*cell,b*cell,cell,n);texture.needsUpdate=true
     return count
   }
-  return{texture,box,follow,heightAt(x,z){const i=Math.round(x/cell),j=Math.round(z/cell);return ci===null||i<ci||j<cj||i>=ci+n||j>=cj+n?null:data[(mod(j,n)*n+mod(i,n))*4]}}
+  /** Whether nothing grows in a square: `true` or `false` for the part inside the window, `null` when some of it lies outside and the rest is bare. */
+  function bareAt(x,z,side){
+    if(ci===null)return null
+    const i0=Math.floor(x/cell),j0=Math.floor(z/cell),i1=Math.ceil((x+side)/cell),j1=Math.ceil((z+side)/cell)
+    for(let j=Math.max(j0,cj);j<=Math.min(j1,cj+n-1);j++)for(let i=Math.max(i0,ci);i<=Math.min(i1,ci+n-1);i++){const k=(mod(j,n)*n+mod(i,n))*4;if(data[k+2]>0&&data[k+1]>0)return false}
+    return i0<ci||j0<cj||i1>=ci+n||j1>=cj+n?null:true
+  }
+  return{texture,box,follow,bareAt,heightAt(x,z){const i=Math.round(x/cell),j=Math.round(z/cell);return ci===null||i<ci||j<cj||i>=ci+n||j>=cj+n?null:data[(mod(j,n)*n+mod(i,n))*4]}}
 }
 
 function tileGeometry({density,parts,tile},seed){
@@ -104,13 +111,19 @@ export function createTurf({sample=()=>{},height=.42,width=.0052,rings=turfRings
   })
   const frustum=new THREE.Frustum(),view=new THREE.Matrix4(),ball=new THREE.Sphere(),M=new THREE.Matrix4(),eye=shared.uEye.value,probe={}
   const groundAt=(x,z)=>fields[0].heightAt(x,z)??fields[1].heightAt(x,z)??0
+  // Tiles without a blade would cost their vertices all the same. The answer holds until a window moves.
+  const bare=new Map(),isBare=(x,z,T)=>{
+    const key=x+','+z+','+T;let b=bare.get(key)
+    if(b===undefined)bare.set(key,b=(fields[0].bareAt(x,z,T)??fields[1].bareAt(x,z,T))===true)
+    return b
+  }
   let stale=true
   const api={group,rings:sets.map(s=>s.mesh),
     /** Call once per picture. `wind` is a world vector, its length sets the strength. `refresh()` first when the ground has changed. */
     update(camera,seconds=0,wind){
       camera.updateMatrixWorld();eye.setFromMatrixPosition(camera.matrixWorld)
       sample(eye.x,eye.z,probe);group.visible=eye.y-(probe.y??0)<ceiling;if(!group.visible)return 0
-      let count=0;for(const f of fields)count+=f.follow(eye.x,eye.z,stale);stale=false
+      let count=0;for(const f of fields)count+=f.follow(eye.x,eye.z,stale);stale=false;if(count)bare.clear()
       shared.uTurf.value.w=seconds;if(wind)shared.uBreeze.value.set(wind.x,wind.z)
       frustum.setFromProjectionMatrix(view.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse),camera.coordinateSystem)
       for(const{ring,mesh,span}of sets){
@@ -118,7 +131,7 @@ export function createTurf({sample=()=>{},height=.42,width=.0052,rings=turfRings
         for(let j=-span;j<=span;j++)for(let i=-span;i<=span;i++){
           const x=(ci+i)*T,z=(cj+j)*T,cx=x+T/2,cz=z+T/2,y=groundAt(cx,cz)
           ball.center.set(cx,y,cz);ball.radius=T*.78+height
-          if(ball.center.distanceTo(eye)-ball.radius>ring.reach||!frustum.intersectsSphere(ball))continue
+          if(ball.center.distanceTo(eye)-ball.radius>ring.reach||!frustum.intersectsSphere(ball)||isBare(x,z,T))continue
           mesh.setMatrixAt(n++,M.makeTranslation(x,0,z))
         }
         mesh.count=n;mesh.visible=n>0;mesh.instanceMatrix.needsUpdate=true
