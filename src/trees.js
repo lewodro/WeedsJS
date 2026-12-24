@@ -65,7 +65,7 @@ function foliage(nodes, f, r, { density = 1, blossom = 0, blossomColour = 0xf4ef
       }
       for (const s of [-1, 1]) {
         const tri = [[0, 0, 0], [s * w * 0.8, l * 0.28, cup], [s * w, l * 0.55, cup], [0, 0, 0], [s * w, l * 0.55, cup], [0, l, -l * 0.12]]
-        for (const t of tri) push(o, ...t, s > 0 ? c : d, nn)
+        for (const t of s > 0 ? tri : tri.reverse()) push(o, ...t, s > 0 ? c : d, nn)
       }
     }
   }
@@ -110,7 +110,7 @@ function distant(nodes, f, r, density) {
     const twig = twigs[Math.floor((i + r()) / count * twigs.length)], o = nodes[twig.parent].p.clone().lerp(twig.p, r()), y = new THREE.Vector3(r.range(-1, 1), r.range(-0.5, 0.9), r.range(-1, 1)).normalize(), l = size * r.range(0.2, 0.34), w = l * r.range(0.32, 0.46)
     o.addScaledVector(y, -l * 0.3); n.copy(o).sub(middle).normalize()
     // Faces turn towards the outside, so that few of them are seen on edge.
-    const x = new THREE.Vector3(r.range(-1, 1), r.range(-1, 1), r.range(-1, 1)).multiplyScalar(0.7).add(n).cross(y).normalize(), k = r.range(0.75, 1.2) * Math.min(1.1, 0.55 + 0.5 * depth(o)); n.y += 0.4; n.normalize(); c.copy(r.pick(tones))
+    const x = new THREE.Vector3(r.range(-1, 1), r.range(-1, 1), r.range(-1, 1)).multiplyScalar(0.7).add(n).cross(y).negate().normalize(), k = r.range(0.75, 1.2) * Math.min(1.1, 0.55 + 0.5 * depth(o)); n.y += 0.4; n.normalize(); c.copy(r.pick(tones))
     const a = r.range(0.3, 0.5), b = r.range(0.45, 0.7), cup = l * 0.16, z = new THREE.Vector3().crossVectors(x, y), q = [[0, 0, 0], [w, l * a, cup], [0, l, 0], [-w, l * b, cup]]
     for (const e of [0, 1, 2, 0, 2, 3]) { const [u, t, h] = q[e]; v.copy(o).addScaledVector(x, u).addScaledVector(y, t).addScaledVector(z, h); pos.push(v.x, v.y, v.z); nor.push(n.x, n.y, n.z); uv.push(u, t); const g = k * (e ? 1 : 0.7); col.push(c.r * g, c.g * g, c.b * g) }
   }

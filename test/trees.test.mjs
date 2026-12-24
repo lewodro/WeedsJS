@@ -99,6 +99,13 @@ test('simple levels draw sprays of small leaves at the cost of one blade',()=>{
   for(const detail of['mid','low']){const fine=blade({detail}),plain=blade({detail,form:{spray:0}});assert.ok(fine.mean<plain.mean*.8,detail+' '+fine.mean+' '+plain.mean);assert.ok(Math.abs(fine.n/plain.n-1)<.1,detail+' '+fine.n+' '+plain.n)}
   assert.throws(()=>growTree('apple',{form:{spray:1.5}}),RangeError)
 })
+test('leaves of every level face the way their normals point',()=>{
+  for(const [form,detail] of [...['full','mid','low','far','horizon'].map(d=>['broad',d]),['plane','full'],['plane','mid']]){
+    const g=growTree(form,{seed:3,detail}).leaves,p=g.attributes.position,n=g.attributes.normal,[a,b,c,m]=[0,1,2,3].map(()=>new Vector3());let right=0
+    for(let i=0;i<p.count;i+=3){a.fromBufferAttribute(p,i);b.fromBufferAttribute(p,i+1).sub(a);c.fromBufferAttribute(p,i+2).sub(a);if(b.cross(c).dot(m.fromBufferAttribute(n,i))>0)right++}
+    assert.ok(right/(p.count/3)>.6,form+' '+detail+' '+right/(p.count/3))
+  }
+})
 test('horizon lumps keep the outline of the form with 86 triangles',()=>{
   for(const name of ['willow','alder','oak','poplar']){
     const f=treeForms[name],t=growTree(name,{seed:3,detail:'horizon'}),far=box(growTree(name,{seed:3,detail:'far'}).leaves),l=box(t.leaves)
