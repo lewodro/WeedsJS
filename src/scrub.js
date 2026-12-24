@@ -4,7 +4,8 @@ const pi=Math.PI,golden=2.39996323
 
 // Wild shrubs grow from a stool. The stems leave the ground around the root
 // instead of forking from one trunk.
-export function scrubShape(kind,b,rng,h,variant=0){
+export function scrubShape(kind,b,rng,h,variant=0,compact=false){
+  if(compact)return thicket(b,rng,h,variant,kind==='hazel')
   return kind==='hazel'?hazel(b,rng,h,variant):blackthorn(b,rng,h,variant)
 }
 
@@ -16,6 +17,42 @@ function stem(h,root,d,height,span,rise,phase,wander,joints){
       wander*height*Math.sin(t*6.4+phase)*t))
   }
   return path
+}
+
+// The stand keeps the stool and closes the crown with single folded leaves.
+// They are larger than life. Normals point away from the middle of the crown,
+// so the shrub shades as one body, darker inside and near the ground.
+function thicket(b,rng,h,v,broad){
+  const {vec,paint,step,direction,leaf}=h
+  const bark=broad?paint(0x7a6650,0x755f49,.2):paint(0x3c332d,0x39302b,.15)
+  const greens=(broad?[0x44702f,0x537f36,0x638d3e,0x3b6630]:[0x35592c,0x446a33,0x527639,0x2f5029])
+    .map(c=>paint(c,broad?0xc9a23a:0xb58f38,.74,leaf))
+  const height=broad?2.1:1.5,phase=(broad?.7+.83*v:.31+1.13*v),count=9
+  const reach=height*(broad?.44:.55),core=vec(0,height*.46,0)
+  for(let i=0;i<count;i++){
+    const age=i/count,a=phase+i*golden+.3*rng(),d=direction(a)
+    const path=stem(h,vec(),d,height,height*(.1+.38*age),height*(.93-.4*age),a,.02,3)
+    b.stalk(path,[.017,.012,.007,.002].map(r=>r*height*.5),bark,0,3)
+  }
+  const leaves=broad?275:290
+  for(let i=0;i<leaves;i++){
+    // Fill a rounded crown on a narrower skirt, with most leaves near its edge.
+    const t=(i+.5)/leaves,a=phase+i*golden+.5*rng(),d=direction(a)
+    const y=height*(.07+.9*t+.05*(rng()-.5))
+    const outline=reach*Math.sqrt(Math.max(.02,1-((t-.6)/(t<.6?.72:.47))**2))*(.86+.14*Math.sin(a*3+phase*4+t*5))
+    const depth=Math.sqrt(.16+.84*rng()),p=step(vec(),d,outline*depth,y)
+    const n=p.clone().sub(core).normalize();n.y+=.5;n.normalize()
+    // Lean each leaf out of the crown surface by a different amount. Its tip hangs.
+    const face=n.clone().addScaledVector(direction(a+2.4*i),.75*rng()).normalize()
+    const side=vec().crossVectors(face,direction(a+1.3*(rng()-.5))).normalize(),ray=vec().crossVectors(side,face).normalize()
+    if(ray.y>0)ray.negate()
+    const length=height*(broad?.099:.094)*(.75+.5*rng()),half=length*(broad?.39:.33)
+    const tone=(.5+.5*depth)*(.72+.34*t)*(.88+.24*rng()),mat=greens[i%4],root=p.clone().addScaledVector(ray,-length*.5)
+    const k=b.point(root,n,mat,0,0,tone*.86,root,0,-.2)
+    for(const s of [1,-1])b.point(p.clone().addScaledVector(side,half*s).addScaledVector(face,length*.09),n,mat,.5,s,tone,root,0,-.2)
+    b.point(p.clone().addScaledVector(ray,length*.55),n,mat,1,0,tone*1.1,root,0,-.2)
+    b.triangle(k,k+1,k+3,0);b.triangle(k,k+3,k+2,0)
+  }
 }
 
 // Long rods arch outward with age. The broad leaves stand in two rows and

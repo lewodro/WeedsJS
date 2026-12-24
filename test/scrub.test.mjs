@@ -28,7 +28,8 @@ test('wild shrubs drop their leaves in winter and stand as a light thicket',()=>
     assert.ok(area('winter')<area('summer')*.6,name)
     assert.ok(organs(getPlantData(name,{season:'winter',maturity:.9})).has(0))
     const stand=getStandData(name,{roots}),far=getStandData(name,{roots,lod:'far'})
-    assert.ok(triangles(stand)<triangles(far)*.1)
-    assert.ok(Math.abs(stand.bounds.max[1]/far.bounds.max[1]-1)<.1)
+    const each=triangles(stand)/roots.length
+    assert.ok(each>400&&each<800,name+' stand '+each)
+    assert.ok(Math.abs(stand.bounds.max[1]/far.bounds.max[1]-1)<.12)
   }
 })

@@ -78,7 +78,7 @@ function measure(points,kind){
 // Opaque folded masses, in model space. Keeping the same organ IDs makes the
 // reduced mesh respond to the same cut, growth, fruit and dormancy controls.
 export function standShape(name,profile,source,variant,seed=0,underground=false){
-  if(profile.pads||profile.submerged||profile.habitat==='primeval'||profile.harvest){
+  if(profile.pads||profile.submerged||profile.habitat==='primeval'||profile.habitat==='scrub'||profile.harvest){
     // Preserve the seams in a lily pad, the arches of each frond and the
     // positions of leaves that define the outer edge of a crown.
     const simple=plantShape(name,variant,seed,true,underground)
