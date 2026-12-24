@@ -8,6 +8,7 @@ export const treeForms = {
   pear: { trunk: 1.9, crown: [2.1, 3.0, 2.1], centre: 4.9, points: 560, step: 0.22, reach: 1.2, kill: 0.38, crook: 0.22, leaf: [0.115, 0.075], clusters: 18, green: [0x4c6b2c, 0x5d7d37, 0x42592a], bark: 0x54493d, tip: 0.007 },
   cherry: { trunk: 2.0, crown: [3.0, 2.6, 3.0], centre: 4.9, points: 600, step: 0.24, reach: 1.3, kill: 0.42, crook: 0.2, leaf: [0.15, 0.08], clusters: 17, green: [0x46622b, 0x557334, 0x3a5325], bark: 0x5a4238, tip: 0.008 },
   broad: { trunk: 2.6, crown: [4.6, 4.4, 4.6], centre: 7.0, points: 900, step: 0.36, reach: 2.0, kill: 0.62, crook: 0.22, leaf: [0.21, 0.16], clusters: 15, green: [0x3f5c28, 0x4d6c30, 0x344d24], bark: 0x5a5146, tip: 0.012 },
+  umbrellaPine: { trunk: 8.6, crown: [5.2, 1.6, 5.2], centre: 11.2, points: 1000, step: 0.4, reach: 2.2, kill: 0.6, crook: 0.14, leaf: [0.34, 0.075], clusters: 48, green: [0x3c5a30, 0x48683a, 0x314b28], bark: 0x6d5140, tip: 0.012 },
   poplar: { trunk: 1.4, crown: [1.7, 9.5, 1.7], centre: 11, points: 900, step: 0.4, reach: 1.9, kill: 0.55, crook: 0.08, leaf: [0.17, 0.15], clusters: 16, green: [0x40592c, 0x4f6a34, 0x354c27], bark: 0x5c5648, tip: 0.012, up: 0.55, leader: 17 },
   shrub: { trunk: 0.15, crown: [1.35, 1.0, 1.35], centre: 1.1, points: 330, step: 0.13, reach: 0.75, kill: 0.24, crook: 0.4, leaf: [0.085, 0.05], clusters: 11, green: [0x4d6b2f, 0x5f7f3b, 0x3f5a29], bark: 0x5b5040, tip: 0.005, stems: 5 }
 }

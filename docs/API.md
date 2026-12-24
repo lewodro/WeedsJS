@@ -681,11 +681,30 @@ scene.add(plantTrees(trees, [
 ], { wood, leaves }))
 ```
 
-- **Forms** · `apple`, `pear`, `cherry`, `broad`, `poplar` and `shrub`. Pass an object with the fields of `treeForms.apple` for your own, or change single ones with `{ form: { trunk: 1.2 } }`. `trunk`, `crown` and `centre` are metres.
+- **Forms** · `apple`, `pear`, `cherry`, `broad`, `umbrellaPine`, `poplar` and `shrub`. Pass an object with the fields of `treeForms.apple` for your own, or change single ones with `{ form: { trunk: 1.2 } }`. `trunk`, `crown` and `centre` are metres.
 - **Detail** · Grow a few trees and place them often. `detail: 'mid'` suits trees from about 15 m. `detail: 'low'` uses fewer twigs and larger leaves for trees beyond about 60 m. `detail: 'far'` keeps the outline with fewer than 700 triangles for hedgerows, orchards and woods beyond about 120 m. `density` thins the foliage, `density: 0` leaves a bare tree and `blossom` from 0 to 1 sets flowering twigs.
 - **Cypress** · `growCypress({ seed, height, spread, foot, ragged, detail })` grows a columnar evergreen for `plantTrees`. `spread` is the largest radius, `foot` the height of the lowest sprays. `detail: 'low'` keeps the outline with about a tenth of the triangles, `'far'` with about a fiftieth.
 - **Light** · Leaf normals point out of the crown, so a tree shades as one body.
 - **Limits** · Trees do not sway and carry no fruit yet. Growing a full tree takes a moment, so do it once or in a worker.
+
+## Conifers
+
+The subpath `weedsjs/conifers` grows spruce, fir, larch and pine with real boughs and needle sprays that hold up from a metre away. The needles are a picture that is drawn in memory, so there is no image to load. See the [example page](../lab/trees.js) with `?view=conifers`.
+
+```js
+import { createNeedleTexture, growNeedleTree } from 'weedsjs/conifers'
+import { plantTrees } from 'weedsjs/trees'
+
+const needles = new THREE.MeshStandardMaterial({
+  vertexColors: true, color: new THREE.Color(2, 2, 2), map: createNeedleTexture('spruce'), alphaTest: 0.4, side: THREE.DoubleSide
+})
+scene.add(plantTrees([growNeedleTree('spruce', { seed: 3 })], [{ at: [0, 0, 0] }], { wood, leaves: needles }))
+```
+
+- **Forms** · `spruce`, `fir`, `larch` and `pine`, each with its own picture. Pass an object with the fields of `coniferForms.spruce` for your own, or change single ones with `{ form: { foot: 0.3 } }`. `height` and `spread` are metres.
+- **Detail** · `full` has 10,000 to 42,000 triangles, `mid` from about 14 m up to 8,000 and `low` from about 45 m 500 to 1,500. All three share the picture. `growConifer` remains the lightest choice for whole horizons and needs no texture.
+- **Picture** · `needlePixels(form, { size, seed, cutoff })` returns the same data without a texture. Smaller levels keep the coverage at `cutoff`, so distant trees do not thin out. Set `alphaTest` to the same value.
+- **Limits** · Conifers do not sway and carry no cones.
 
 ## Flowering shrubs
 
@@ -699,7 +718,8 @@ const set = [growShrub('rhododendron', { seed: 2 }), growShrub('azalea', { bloom
 scene.add(plantTrees(set, [{ at: [0, 0, 0] }, { at: [3, 0, 1], tree: 1 }, { at: [1.5, 0, 2], tree: 2 }], { wood, leaves }))
 ```
 
-- **Forms** · `rhododendron`, `azalea`, `magnolia`, `wildRose`, `laburnum`, `furze` and `heath`. Pass an object with the fields of `shrubForms.azalea` for your own, or change single ones with `{ form: { fill: 4 } }`.
+- **Forms** · `rhododendron`, `azalea`, `magnolia`, `wildRose`, `laburnum`, `furze`, `heath` and the Mediterranean `bramble`, `oleander`, `laurel`, `myrtle` and `broom`. Pass an object with the fields of `shrubForms.azalea` for your own, or change single ones with `{ form: { fill: 4 } }`.
+- **Canes** · `whips: { count, length, rise }` adds canes that arch out of the shrub and hang to the ground, as on `bramble`.
 - **Bloom** · `bloom` from 0 to 1 opens the flowers, `bloomColour` changes their colour. Flowers are balls of funnels, cups, open five-petalled blooms, hanging chains or bells along a shoot.
 - **Detail** · `full` has up to about 150,000 triangles and is meant for the few plants next to the viewer. Use `mid` from about 8 m and `low`, a few thousand triangles, from about 30 m.
 - **Limits** · Shrubs do not sway and have no fruit or autumn colour.
