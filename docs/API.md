@@ -720,7 +720,7 @@ scene.add(plantTrees(set, [{ at: [0, 0, 0] }, { at: [3, 0, 1], tree: 1 }, { at: 
 - **Forms** · `rhododendron`, `azalea`, `magnolia`, `wildRose`, `laburnum`, `furze`, `heath` and the Mediterranean `bramble`, `oleander`, `laurel`, `myrtle` and `broom`. Pass an object with the fields of `shrubForms.azalea` for your own, or change single ones with `{ form: { fill: 4 } }`.
 - **Canes** · `whips: { count, length, rise }` adds canes that arch out of the shrub and hang to the ground, as on `bramble`.
 - **Bloom** · `bloom` from 0 to 1 opens the flowers, `bloomColour` changes their colour. Flowers are balls of funnels, cups, open five-petalled blooms, hanging chains or bells along a shoot.
-- **Detail** · `full` has up to about 150,000 triangles and is meant for the few plants next to the viewer. Use `mid` from about 8 m and `low`, a few thousand triangles, from about 30 m.
+- **Detail** · `full` has up to about 150,000 triangles and is meant for the few plants next to the viewer. Use `mid` from about 8 m and `low`, a few thousand triangles, from about 30 m. `far` keeps outline and colour with about 600 triangles, for shrubs by the hundred beyond 70 m.
 - **Limits** · Shrubs do not sway and have no fruit or autumn colour.
 
 ## Turf for the classic renderer
