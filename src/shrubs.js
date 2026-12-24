@@ -152,15 +152,29 @@ function cushion(f, r, bloomAmount, level) {
   return { wood: W.geometry(), leaves: S.geometry(), nodes: shoots }
 }
 
+/** Fewer triangles over the same shape: those that stay grow by the share of the lost ones. `largest` keeps the biggest instead of an even choice. */
+function thin(geometry, count, grow, largest = false) {
+  const g = geometry.index ? geometry.toNonIndexed() : geometry, p = g.attributes.position, all = p.count / 3, k = Math.max(1, all / count), size = Math.max(1, Math.sqrt(k) * grow), out = new THREE.BufferGeometry()
+  const v = [0, 1, 2].map(() => new THREE.Vector3()), get = i => v.forEach((q, j) => q.fromBufferAttribute(p, i * 3 + j)), area = i => { get(i); return v[1].sub(v[0]).cross(v[2].sub(v[0])).length() }
+  const order = Array.from({ length: all }, (_, i) => i), chosen = largest ? order.map(i => [area(i), i]).sort((a, b) => b[0] - a[0]).slice(0, count).map(e => e[1]) : order.filter(i => Math.floor(i / k) !== Math.floor((i - 1) / k))
+  for (const [name, a] of Object.entries(g.attributes)) { const w = a.itemSize * 3, data = new Float32Array(chosen.length * w); chosen.forEach((i, j) => { for (let q = 0; q < w; q++) data[j * w + q] = a.array[i * w + q] }); out.setAttribute(name, new THREE.BufferAttribute(data, a.itemSize)) }
+  if (!largest) { const q = out.attributes.position, c = new THREE.Vector3(); chosen.forEach((i, j) => { get(i); c.copy(v[0]).add(v[1]).add(v[2]).divideScalar(3); v.forEach((x, n) => { x.sub(c).multiplyScalar(size).add(c); q.setXYZ(j * 3 + n, x.x, Math.max(0, x.y), x.z) }) }) }
+  if (g !== geometry) g.dispose()
+  return out
+}
+
 /**
  * Grows one flowering shrub. Returns `{ wood, leaves, nodes }` like `growTree`, so that `plantTrees` places both.
  * `form` is a key of `shrubForms` or an object with the same fields, `options.form` changes single fields. `bloom` from 0 to 1 opens the
- * flowers and `bloomColour` tints them. `detail` is `full`, `mid` from about 8 m or `low` from about 30 m.
+ * flowers and `bloomColour` tints them. `detail` is `full`, `mid` from about 8 m , `low` from about 30 m or `far` for whole
+ * landscapes: about 600 triangles with the same outline and colour.
  */
 export function growShrub(form = 'rhododendron', { seed = 1, bloom: amount = 1, bloomColour, form: changes, detail = 'full' } = {}) {
   if (typeof form === 'string' && !Object.hasOwn(shrubForms, form)) throw new RangeError('Unknown shrub form: ' + form)
   if (!(amount >= 0 && amount <= 1)) throw new RangeError('bloom must lie between zero and one')
-  const level = ['full', 'mid', 'low'].indexOf(detail); if (level < 0) throw new RangeError('Unknown shrub detail: ' + detail)
+  const far = detail === 'far', level = far ? 2 : ['full', 'mid', 'low'].indexOf(detail); if (level < 0) throw new RangeError('Unknown shrub detail: ' + detail)
   const f = { ...(typeof form === 'string' ? shrubForms[form] : form), ...changes }; if (bloomColour != null) f.colour = bloomColour
-  return (f.frame ? crowned : cushion)(f, stream(seed * 7411 + 29), amount, level)
+  const shrub = (f.frame ? crowned : cushion)(f, stream(seed * 7411 + 29), amount, level)
+  if (!far) return shrub
+  const light = { wood: thin(shrub.wood, 60, 1.5, true), leaves: thin(shrub.leaves, 560, 0.8), nodes: shrub.nodes }; shrub.wood.dispose(); shrub.leaves.dispose(); return light
 }

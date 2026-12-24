@@ -681,11 +681,12 @@ scene.add(plantTrees(trees, [
 ], { wood, leaves }))
 ```
 
-- **Forms** · `apple`, `pear`, `cherry`, `broad`, `umbrellaPine`, `poplar` and `shrub`. Pass an object with the fields of `treeForms.apple` for your own, or change single ones with `{ form: { trunk: 1.2 } }`. `trunk`, `crown` and `centre` are metres.
+- **Forms** · `apple`, `pear`, `cherry`, `broad`, `umbrellaPine`, `poplar`, `shrub` and `citrus`, a small standard about two metres tall for tubs. Pass an object with the fields of `treeForms.apple` for your own, or change single ones with `{ form: { trunk: 1.2 } }`. `trunk`, `crown` and `centre` are metres.
 - **Detail** · Grow a few trees and place them often. `detail: 'mid'` suits trees from about 15 m. `detail: 'low'` uses fewer twigs and larger leaves for trees beyond about 60 m. `detail: 'far'` keeps the outline with fewer than 700 triangles for hedgerows, orchards and woods beyond about 120 m. `density` thins the foliage, `density: 0` leaves a bare tree and `blossom` from 0 to 1 sets flowering twigs.
+- **Fruit** · `fruit` from 0 to 1 is the share of twigs that bear, on `apple`, `pear`, `cherry` and `citrus`. `fruitColour` changes the colour, for example `0xd8c23a` for lemons. Fruit joins the leaf geometry, so a tree stays two draws. `detail: 'far'` leaves it out.
 - **Cypress** · `growCypress({ seed, height, spread, foot, ragged, detail })` grows a columnar evergreen for `plantTrees`. `spread` is the largest radius, `foot` the height of the lowest sprays. `detail: 'low'` keeps the outline with about a tenth of the triangles, `'far'` with about a fiftieth.
 - **Light** · Leaf normals point out of the crown, so a tree shades as one body.
-- **Limits** · Trees do not sway and carry no fruit yet. Growing a full tree takes a moment, so do it once or in a worker.
+- **Limits** · Trees do not sway. Growing a full tree takes a moment, so do it once or in a worker.
 
 ## Conifers
 
@@ -721,7 +722,7 @@ scene.add(plantTrees(set, [{ at: [0, 0, 0] }, { at: [3, 0, 1], tree: 1 }, { at: 
 - **Forms** · `rhododendron`, `azalea`, `magnolia`, `wildRose`, `laburnum`, `furze`, `heath` and the Mediterranean `bramble`, `oleander`, `laurel`, `myrtle` and `broom`. Pass an object with the fields of `shrubForms.azalea` for your own, or change single ones with `{ form: { fill: 4 } }`.
 - **Canes** · `whips: { count, length, rise }` adds canes that arch out of the shrub and hang to the ground, as on `bramble`.
 - **Bloom** · `bloom` from 0 to 1 opens the flowers, `bloomColour` changes their colour. Flowers are balls of funnels, cups, open five-petalled blooms, hanging chains or bells along a shoot.
-- **Detail** · `full` has up to about 150,000 triangles and is meant for the few plants next to the viewer. Use `mid` from about 8 m and `low`, a few thousand triangles, from about 30 m.
+- **Detail** · `full` has up to about 150,000 triangles and is meant for the few plants next to the viewer. Use `mid` from about 8 m and `low`, a few thousand triangles, from about 30 m. `far` keeps outline and colour with about 600 triangles, for shrubs by the hundred beyond 70 m.
 - **Limits** · Shrubs do not sway and have no fruit or autumn colour.
 
 ## Turf for the classic renderer

@@ -61,3 +61,16 @@ test('far trees keep the outline with a few hundred triangles',()=>{
   assert.throws(()=>growTree('apple',{detail:'tiny'}),/Unknown tree detail/)
   const c=growCypress({height:12,detail:'far'});assert.ok(triangles(c)<620,'cypress '+triangles(c));assert.ok(Math.abs(box(c.leaves).max.y-12)<1.2)
 })
+test('fruit hangs in the crown and joins the leaf geometry',()=>{
+  for(const form of ['apple','pear','cherry','citrus']){
+    const bare=growTree(form,{seed:4,detail:'low'}),ripe=growTree(form,{seed:4,detail:'low',fruit:.5}),count=bare.leaves.attributes.position.count
+    assert.ok(ripe.leaves.attributes.position.count>count,form)
+    assert.deepEqual(ripe.leaves.attributes.position.array.slice(0,count*3),bare.leaves.attributes.position.array)
+    for(const a of Object.values(ripe.leaves.attributes))assert.equal(a.count,ripe.leaves.attributes.position.count)
+    // Outward faces: the winding agrees with the normals.
+    const p=ripe.leaves.attributes.position.array,n=ripe.leaves.attributes.normal.array;let out=0,all=0
+    for(let i=count*3;i<p.length;i+=9){const u=[p[i+3]-p[i],p[i+4]-p[i+1],p[i+5]-p[i+2]],v=[p[i+6]-p[i],p[i+7]-p[i+1],p[i+8]-p[i+2]];all++;if((u[1]*v[2]-u[2]*v[1])*n[i+3]+(u[2]*v[0]-u[0]*v[2])*n[i+4]+(u[0]*v[1]-u[1]*v[0])*n[i+5]>0)out++}
+    assert.ok(out/all>.95,form+' '+out/all)
+  }
+  assert.throws(()=>growTree('poplar',{fruit:.2}),/bears no fruit/);assert.throws(()=>growTree('apple',{fruit:-1}),RangeError)
+})
