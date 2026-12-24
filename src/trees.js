@@ -180,8 +180,9 @@ export function growTree(form = 'apple', { seed = 1, density = 1, blossom = 0, b
   for (const [k, v] of Object.entries({ density, blossom })) if (!(v >= 0) || !Number.isFinite(v)) throw new RangeError(k + ' must be zero or more')
   const f = { ...(typeof form === 'string' ? treeForms[form] : form) }
   // Fewer, larger leaves on fewer twigs keep the same outline and shade.
-  if (!['full', 'low', 'far'].includes(detail)) throw new RangeError('Unknown tree detail: ' + detail)
-  if (detail !== 'full') Object.assign(f, { points: Math.round(f.points * 0.3), step: f.step * 1.8, reach: f.reach * 1.6, kill: f.kill * 1.7, tip: f.tip * 2.2, clusters: Math.round(f.clusters * 0.45), leaf: f.leaf.map(v => v * 3) })
+  if (!['full', 'mid', 'low', 'far'].includes(detail)) throw new RangeError('Unknown tree detail: ' + detail)
+  if (detail === 'mid') Object.assign(f, { points: Math.round(f.points * 0.6), step: f.step * 1.3, reach: f.reach * 1.25, kill: f.kill * 1.25, tip: f.tip * 1.5, clusters: Math.round(f.clusters * 0.62), leaf: f.leaf.map(v => v * 1.8) })
+  else if (detail !== 'full') Object.assign(f, { points: Math.round(f.points * 0.3), step: f.step * 1.8, reach: f.reach * 1.6, kill: f.kill * 1.7, tip: f.tip * 2.2, clusters: Math.round(f.clusters * 0.45), leaf: f.leaf.map(v => v * 3) })
   Object.assign(f, changes)
   const r = stream(seed * 7919 + 13), nodes = skeleton(f, r)
   if (detail === 'far') return { ...distant(nodes, f, r, density), nodes: nodes.length }
