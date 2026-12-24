@@ -7,6 +7,7 @@ import {growConifer,growCypress,growPollard,growTree,plantTrees} from '../src/tr
 // `?view=far` sets the light level for distant trees beside the middle one, near by and 120 m away.
 // `?view=conifers` shows the four needle trees, `&at=near` a bough of each, `&at=far` the lighter levels.
 // `?view=fruit` shows bearing trees and small citrus standards.
+// `?view=waterside` shows willow, alder and oak at every level of detail and a wood of horizon lumps behind.
 // `?view=pollard` shows pollards: full, mid, low and far in front, a bare one, and a row behind.
 // Two orchard rows, a poplar, a broad tree, a row of cypresses and the edge of a pine wood.
 const scene=new THREE.Scene(),renderer=new THREE.WebGLRenderer({antialias:true}),view=new URLSearchParams(location.search).get('view'),near=view==='near'
@@ -38,6 +39,13 @@ if(view==='far'){
     scene.add(plantTrees(set,set.flatMap((_,i)=>[{at:[-27+i*9,0,row*-14],tree:i},{at:[-24+row*28+(i%4)*7,0,-120-i*3],tree:i}]),materials))
   }
   camera.position.set(0,7,42);controls.target.set(0,5,-20)
+}
+if(view==='waterside'){
+  scene.clear();scene.add(sun,new THREE.HemisphereLight(0xdfeaf5,0x8f9a62,2.3),ground)
+  const kinds=['willow','alder','oak'],levels=['full','mid','low','far','horizon'],set=kinds.flatMap(k=>levels.map(detail=>growTree(k,{seed:3,detail})))
+  scene.add(plantTrees(set,set.map((_,i)=>({at:[-26+(i%5)*13,0,-Math.floor(i/5)*16],tree:i})),materials))
+  scene.add(plantTrees(kinds.map(k=>growTree(k,{seed:5,detail:'horizon'})),Array.from({length:500},(_,i)=>{const h=n=>Math.abs(Math.sin(i*n+1)*43758.5453)%1;return{at:[-80+160*h(12.98),0,-70-50*h(78.23)],tree:i%3,turn:h(3.7)*6.28,scale:.8+.4*h(9.1),tone:.8+.35*h(5.3)}}),materials))
+  camera.position.set(4,8,34);controls.target.set(0,4.5,-14)
 }
 if(view==='conifers'){
   const at=new URLSearchParams(location.search).get('at'),kinds=Object.keys(coniferForms)

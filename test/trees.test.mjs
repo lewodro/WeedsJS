@@ -93,3 +93,12 @@ test('a plane tree has lobed leaves and patchy bark',()=>{
   const full=triangles(growTree('plane',{seed:2}));assert.ok(full<190000,'full '+full)
   assert.throws(()=>growTree('plane',{form:{lobes:1.5}}),RangeError)
 })
+test('horizon lumps keep the outline of the form with 86 triangles',()=>{
+  for(const name of ['willow','alder','oak','poplar']){
+    const f=treeForms[name],t=growTree(name,{seed:3,detail:'horizon'}),far=box(growTree(name,{seed:3,detail:'far'}).leaves),l=box(t.leaves)
+    assert.equal(triangles(t),86,name)
+    for(const g of [t.wood,t.leaves])for(const a of Object.values(g.attributes))assert.ok(a.array.every(Number.isFinite),name)
+    assert.ok(Math.abs(l.max.y-far.max.y)<f.crown[1]*.6,name+' top');assert.ok(l.min.y>=0,name+' foot')
+  }
+  assert.deepEqual(growTree('oak',{seed:2,detail:'horizon'}).leaves.attributes.position.array,growTree('oak',{seed:2,detail:'horizon'}).leaves.attributes.position.array)
+})
