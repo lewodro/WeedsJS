@@ -96,9 +96,11 @@ export function vinePixels(){
 
 // Build a small number of indexed templates. pivot is the spur on the
 // permanent cordon, hinge is the node on this year's growing shoot.
-function template(){
-  const data=[],indices=[]
-  function vertex(p,n,{pivot=p,hinge=p,kind=0,birth=0,tone=.5},u=0,v=0,light=1){
+// A target with its own vertex() and index list can reuse the same sweeps.
+function template(target){
+  const data=[],indices=target?.indices??[]
+  const vertex=target?.vertex??write
+  function write(p,n,{pivot=p,hinge=p,kind=0,birth=0,tone=.5},u=0,v=0,light=1){
     const i=data.length/18
     data.push(p.x,p.y,p.z,n.x,n.y,n.z,pivot.x,pivot.y,pivot.z,kind,
       hinge.x,hinge.y,hinge.z,birth,u,v,tone,light)
@@ -629,4 +631,4 @@ function supportTemplate(wire,training){
   return g.geometry()
 }
 
-export {vineTemplate,supportTemplate,cordon,post,Y,run,fork,shoulder,tilt,fixingX,tau,headHeight,inset}
+export {template,blade,cluster,stock,vineTemplate,supportTemplate,cordon,post,Y,run,fork,shoulder,tilt,fixingX,tau,headHeight,inset}

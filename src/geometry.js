@@ -51,7 +51,7 @@ function register(species,profile,group,variants=3){
   const distances=grass?[11,6.2]:vine?[5.08,1.52]:[profile.mid,profile.detail]
   if(lods===extra)distances.push(profile.kingdom==='Animalia'?.52:species==='maize'?1.82:1.94)
   const materialMap=profile.kingdom==='Animalia'?'reefSkin':group==='climber'&&profile.attachment?'climber':group==='hedge'?species:vine?'vine':species==='butterbur'?'palmate':
-    species==='hartsTongue'?'strap':profile.harvest==='pick'?'produce':
+    species==='hartsTongue'?'strap':species==='stakeVine'?'climber':profile.harvest==='pick'?'produce':
     species==='beetroot'||species==='cabbage'||profile.gardenLeaf?'gardenLeaf':
     profile.pads&&species!=='pondweed'?'pad':group==='understory'||profile.blooms||Object.hasOwn(wildPlantProfiles,species)||
     ['sunflower','flax','buckwheat','potato','beet'].includes(species)?'tissue':null
@@ -190,7 +190,7 @@ function herbPose(s){
   const winter=s.season==='winter',autumn=seasonalDrying(s.season)
   const leaves=winterLeaves(name,info.profile),keepSeeds=winterFruit(name)
   const currant=name==='redCurrant',pick=info.profile.harvest==='pick',head=info.profile.harvest==='head'
-  const nightshade=name==='tomato'||name==='bellPepper'
+  const nightshade=name==='tomato'||name==='bellPepper',staked=!!info.profile.stake
   const morph=maize?ramp(.682,.99,age)*ramp(.68,.92,g):sunflower?ramp(.62,1,age)*ramp(.68,.92,g):0
   const grainLoad=info.profile.cereal?ramp(.43,.96,age)*(.085+wetness*.056):0
   const {position,normal,tint,ripeTint,organ,hinge}=a
@@ -200,7 +200,9 @@ function herbPose(s){
     const crown=basal&&part===1
     const stage=crown?1:basal?lerp(cut,1,g):g
     const clock=basal&&!crown&&part!==0&&cut<1?g:stage
-    if(!stage)return false
+    // A stake and the old wood stand at full size before the buds break.
+    const frame=staked?1:stage
+    if(!frame)return false
     let open=ramp(birth,birth+.19,clock)
     if(part===9&&basal)open*=ramp(.03,.24,g)
     // Birth is shared by the fruit skin, calyx, and every seed on it.
@@ -254,8 +256,8 @@ function herbPose(s){
       p.multiplyScalar(s.fruit)
       joint.multiplyScalar(s.fruit)
     }
-    const width=scale*lerp(.25,1,ramp(0,.64,stage))
-    const rise=scale*stage*(1-drought*.09)
+    const width=scale*lerp(.25,1,ramp(0,.64,frame))
+    const rise=scale*frame*(staked?1:1-drought*.09)
     p.x*=width;p.z*=width;p.y*=rise
     joint.x*=width;joint.z*=width
     // Same weight as the field shader. A neutral plant's local +X is the
@@ -267,7 +269,7 @@ function herbPose(s){
       n.y-=n.x*grainLoad*tip*1.7
     }
     joint.y*=rise
-    if((part===1||part===9&&!info.profile.greens)&&!info.profile.floating)p.y-=t*t*open*(drought*.082+wetness*.025)*height*stage*(info.profile.leafLoad??(basal?.12:1))
+    if((part===1||part===9&&!info.profile.greens)&&!info.profile.floating)p.y-=t*t*open*(drought*.082+wetness*.025)*height*frame*(info.profile.leafLoad??(basal?.12:1))
     n.y*=width/Math.max(.00001,rise)
     const leafy=name==='potato'||name==='beet'
     const cure=flowering||info.profile.blooms!==undefined
