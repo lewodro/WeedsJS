@@ -5,7 +5,7 @@ import { build, limbs, skeleton, stream } from './branching.js'
 const bush = { trunk: 0.15, step: 0.15, reach: 0.8, kill: 0.26, crook: 0.4, bark: 0x6a5a48, tip: 0.005, stems: 5 }
 /**
  * `frame` holds the branch fields of `treeForms`. `leaf` is length and width, `whorl` the leaves round a shoot, `fill` the shoots on each piece of thin wood, `droop` how far they hang.
- * `flower` is a `truss` (ball of funnels), `cup` (single bloom), `open` (flat five petals) or `raceme` (hanging chain).
+ * `flower` is a `truss` (ball of funnels), `cup` (single bloom), `open` (flat five petals), `double` (`rings` of petals round a `heart`) or `raceme` (hanging chain).
  * `whips` adds arching canes that bow over to the ground: `count`, `length` and `rise` in metres.
  * Forms with `shoots` instead of a `frame` are cushions of upright shoots with needles.
  */
@@ -20,6 +20,10 @@ export const shrubForms = {
   laurel: { frame: { ...bush, crown: [1.3, 1.8, 1.3], centre: 1.85, points: 620, step: 0.18, reach: 0.95, kill: 0.3, crook: 0.2, up: 0.3, bark: 0x5b564a, stems: 6 }, fill: 10, leaf: [0.11, 0.042], whorl: 9, droop: 0.05, green: [0x2f4a24, 0x3b5a2d, 0x263d1e], flower: 'truss', count: 6, size: 0.008, ball: 0.012, petals: 4, colour: 0xe6dc9a, eye: 0xcdbb5c, share: 0.1 },
   myrtle: { frame: { ...bush, crown: [0.9, 0.8, 0.9], centre: 0.78, points: 480, step: 0.11, reach: 0.6, kill: 0.18, bark: 0x7a5a45, stems: 7 }, fill: 9, leaf: [0.044, 0.021], whorl: 9, droop: 0, green: [0x35522a, 0x436334, 0x2b4422], flower: 'open', size: 0.015, petals: 5, colour: 0xf7f3e8, eye: 0xe9dfae, share: 0.2 },
   broom: { shoots: 420, height: 2.1, spread: 1.25, needle: 0.02, rows: 11, side: 0.8, green: [0x4f6b3a, 0x5d7a43, 0x43602f], bark: 0x55703c, bells: 0.34, size: 0.03, colour: 0xf4c81f, eye: 0xdca214, share: 0.8 },
+  treePeony: { frame: { ...bush, crown: [0.72, 0.5, 0.72], centre: 0.8, points: 260, step: 0.11, reach: 0.6, kill: 0.2, bark: 0x7a6752 }, fill: 4, leaf: [0.13, 0.05], whorl: 9, droop: 0.4, green: [0x55743f, 0x64834b, 0x476536], flower: 'double', rings: 5, size: 0.085, petals: 9, colour: 0xe7a9bd, eye: 0xc25c84, heart: 0xe8bd4a, share: 0.16 },
+  camellia: { frame: { ...bush, crown: [0.75, 1.05, 0.75], centre: 1.25, points: 520, step: 0.115, reach: 0.65, kill: 0.21, bark: 0x85796a }, fill: 5, leaf: [0.085, 0.043], whorl: 8, droop: 0.15, green: [0x26441f, 0x315227, 0x1e381a], flower: 'double', rings: 5, size: 0.043, petals: 7, colour: 0xc2203a, eye: 0x9c142c, heart: 0xdcae3e, share: 0.13 },
+  chinaRose: { frame: { ...bush, crown: [0.55, 0.48, 0.55], centre: 0.62, points: 260, step: 0.09, reach: 0.5, kill: 0.16, crook: 0.5, bark: 0x5d5a38 }, fill: 6, leaf: [0.045, 0.024], whorl: 7, droop: 0.1, green: [0x3f5f2e, 0x4e7038, 0x5f4a34], flower: 'double', rings: 4, size: 0.034, petals: 6, colour: 0xd8607f, eye: 0xb83a5e, heart: 0xb83a5e, share: 0.22 },
+  hydrangea: { frame: { ...bush, crown: [0.8, 0.52, 0.8], centre: 0.82, points: 260, step: 0.11, reach: 0.6, kill: 0.2, bark: 0x8a7a60 }, fill: 4, leaf: [0.125, 0.075], whorl: 8, droop: 0.4, green: [0x4c7034, 0x5b8040, 0x3e602b], flower: 'truss', count: 38, size: 0.017, ball: 0.062, petals: 4, open: 1, colour: 0xdc9fb6, eye: 0xefe4cf, share: 0.2 },
   furze: { shoots: 460, height: 1.15, spread: 0.85, needle: 0.03, rows: 15, side: 0.7, green: [0x3f5a2c, 0x4c6833, 0x344c25], bark: 0x5a4c38, bells: 0.7, size: 0.02, colour: 0xf2c21d, eye: 0xd99a12, share: 0.75 },
   heath: { shoots: 230, height: 0.34, spread: 0.36, needle: 0.0085, rows: 24, green: [0x40562f, 0x4d6537, 0x354a28], bark: 0x5d4a3a, bells: 0.42, size: 0.0062, colour: 0xb45d92, eye: 0x7e3a68, share: 0.85 }
 }
@@ -43,12 +47,13 @@ function frame(y, turn = 0) {
 }
 const at = (o, X, x, Y, y, Z, z) => new THREE.Vector3(o.x + X.x * x + Y.x * y + Z.x * z, o.y + X.y * x + Y.y * y + Z.y * z, o.z + X.z * x + Y.z * y + Z.z * z)
 
-/** Petals round an axis: `open` 1 lies flat, 0 closes to a tube. */
-function bloom(S, o, axis, { size, petals, open, width, colour, eye, n, turn, step = 1, k = 1 }) {
+/** Petals round an axis: `open` 1 lies flat, 0 closes to a tube; `round` ones have broad tips. */
+function bloom(S, o, axis, { size, petals, open, width, colour, eye, n, turn, step = 1, k = 1, round = false }) {
   const { X, Y, Z } = frame(axis, turn), centre = at(o, X, 0, Y, size * (1 - open) * 0.1, Z, 0), w = width * Math.PI / petals
   for (let i = 0; i < petals; i += step) {
     const a = i / petals * Math.PI * 2, P = (da, d, h) => at(o, X, Math.cos(a + da) * size * d, Y, size * h, Z, Math.sin(a + da) * size * d), rise = 1 - open
     const l = P(-w, 0.62 * (0.35 + 0.65 * open), rise * 0.75 + 0.12), q = P(w, 0.62 * (0.35 + 0.65 * open), rise * 0.75 + 0.12), tip = P(0, 0.45 + 0.6 * open, rise + 0.06)
+    if (round) { const e = P(-w * 0.62, 0.42 + 0.55 * open, rise + 0.08), g = P(w * 0.62, 0.42 + 0.55 * open, rise + 0.08); S.tri(centre, l, q, n, eye, colour, colour, k); S.tri(l, e, q, n, colour, colour, colour, k, k * 1.08, k); S.tri(e, g, q, n, colour, colour, colour, k * 1.08, k * 1.02, k); S.tri(e, tip, g, n, colour, colour, colour, k * 1.08, k * 1.12, k * 1.02); continue }
     S.tri(centre, l, q, n, eye, colour, colour, k); S.tri(l, tip, q, n, colour, colour, colour, k, k * 1.08, k)
   }
 }
@@ -109,6 +114,15 @@ function flower(S, f, r, o, Y, out, colour, eye, level) {
     for (let i = 0; i < (level > 1 ? 1 : 3); i++) { const { X, Z } = frame(Y, r() * 6.28), d = Y.clone().addScaledVector(X, r.range(-0.7, 0.7)).addScaledVector(Z, r.range(-0.7, 0.7)).normalize(); bloom(S, o.clone().addScaledVector(d, size * r.range(0.8, 1.8)), d, { ...base, size: size * swell, open: 0.9, width: 1.15, n: d.clone().addScaledVector(out, 0.6).normalize(), turn: r() * 6, k: tone }) }
     return
   }
+  if (f.flower === 'double') { // the outer petals lie open, the inner ones stand up round the heart
+    const rings = [f.rings, 3, 1][level], wide = size * [1, 1.15, 1.75][level], heart = new THREE.Color(f.heart ?? f.eye), n = Y.clone().addScaledVector(out, 0.6).normalize(), turn = r() * 6
+    for (let i = 0; i < rings; i++) {
+      const t = i / rings, petals = Math.max(4, Math.round(f.petals * (1 - t * 0.35)))
+      bloom(S, o.clone().addScaledVector(Y, wide * 0.1 * i), Y, { size: wide * (1 - t * 0.68), petals, open: Math.max(0.1, 1.02 - t * 1.05), width: 1.45, colour: colour.clone().lerp(eye, t * 0.45), eye: i ? eye : colour.clone().lerp(eye, 0.6), n, turn: turn + i * 0.9, round: true, k: tone * (1.06 - t * 0.22) * r.range(0.94, 1.06) })
+    }
+    if (!level) bloom(S, o.clone().addScaledVector(Y, wide * 0.42), Y, { size: wide * 0.14, petals: 6, open: 0.8, width: 1.1, colour: heart, eye: heart, n, turn, k: 1 })
+    return
+  }
   const count = [f.count, Math.round(f.count * 0.6), Math.max(3, Math.round(f.count * 0.25))][level]
   if (f.flower === 'raceme') {
     const foot = o.clone().addScaledVector(out, 0.05), sway = new THREE.Vector3(r.range(-1, 1), 0, r.range(-1, 1)).multiplyScalar(0.12), l = f.length * r.range(0.7, 1.15)
@@ -122,7 +136,7 @@ function flower(S, f, r, o, Y, out, colour, eye, level) {
   const { X, Z } = frame(Y, r() * 6.28), ball = f.ball * r.range(0.85, 1.1)
   for (let i = 0; i < count; i++) {
     const h = 1 - (i + 0.5) / count * 1.25, s = Math.sqrt(Math.max(0, 1 - h * h)), a = i * 2.4, d = new THREE.Vector3().addScaledVector(Y, h).addScaledVector(X, Math.cos(a) * s).addScaledVector(Z, Math.sin(a) * s).normalize(), p = o.clone().addScaledVector(Y, ball * 0.4).addScaledVector(d, ball)
-    const n = d.clone().addScaledVector(out, 0.5).normalize(); bloom(S, p, d, { ...base, size: size * swell, open: 0.62, width: 1.2, n, turn: r() * 6, k: tone * (0.8 + 0.25 * Math.max(0, h)) })
+    const n = d.clone().addScaledVector(out, 0.5).normalize(); bloom(S, p, d, { ...base, size: size * swell, open: f.open ?? 0.62, width: 1.2, n, turn: r() * 6, k: tone * (0.8 + 0.25 * Math.max(0, h)) })
     if (f.stamens && !level) { const side = new THREE.Vector3().crossVectors(d, Y).normalize().multiplyScalar(0.0012), tip = p.clone().addScaledVector(d, size * 1.9); tip.y += size * 0.3; S.tri(p.clone().add(side), p.clone().sub(side), tip, n, eye, eye, colour) }
   }
 }
@@ -152,15 +166,29 @@ function cushion(f, r, bloomAmount, level) {
   return { wood: W.geometry(), leaves: S.geometry(), nodes: shoots }
 }
 
+/** Fewer triangles over the same shape: those that stay grow by the share of the lost ones. `largest` keeps the biggest instead of an even choice. */
+function thin(geometry, count, grow, largest = false) {
+  const g = geometry.index ? geometry.toNonIndexed() : geometry, p = g.attributes.position, all = p.count / 3, k = Math.max(1, all / count), size = Math.max(1, Math.sqrt(k) * grow), out = new THREE.BufferGeometry()
+  const v = [0, 1, 2].map(() => new THREE.Vector3()), get = i => v.forEach((q, j) => q.fromBufferAttribute(p, i * 3 + j)), area = i => { get(i); return v[1].sub(v[0]).cross(v[2].sub(v[0])).length() }
+  const order = Array.from({ length: all }, (_, i) => i), chosen = largest ? order.map(i => [area(i), i]).sort((a, b) => b[0] - a[0]).slice(0, count).map(e => e[1]) : order.filter(i => Math.floor(i / k) !== Math.floor((i - 1) / k))
+  for (const [name, a] of Object.entries(g.attributes)) { const w = a.itemSize * 3, data = new Float32Array(chosen.length * w); chosen.forEach((i, j) => { for (let q = 0; q < w; q++) data[j * w + q] = a.array[i * w + q] }); out.setAttribute(name, new THREE.BufferAttribute(data, a.itemSize)) }
+  if (!largest) { const q = out.attributes.position, c = new THREE.Vector3(); chosen.forEach((i, j) => { get(i); c.copy(v[0]).add(v[1]).add(v[2]).divideScalar(3); v.forEach((x, n) => { x.sub(c).multiplyScalar(size).add(c); q.setXYZ(j * 3 + n, x.x, Math.max(0, x.y), x.z) }) }) }
+  if (g !== geometry) g.dispose()
+  return out
+}
+
 /**
  * Grows one flowering shrub. Returns `{ wood, leaves, nodes }` like `growTree`, so that `plantTrees` places both.
  * `form` is a key of `shrubForms` or an object with the same fields, `options.form` changes single fields. `bloom` from 0 to 1 opens the
- * flowers and `bloomColour` tints them. `detail` is `full`, `mid` from about 8 m or `low` from about 30 m.
+ * flowers and `bloomColour` tints them. `detail` is `full`, `mid` from about 8 m , `low` from about 30 m or `far` for whole
+ * landscapes: about 600 triangles with the same outline and colour.
  */
 export function growShrub(form = 'rhododendron', { seed = 1, bloom: amount = 1, bloomColour, form: changes, detail = 'full' } = {}) {
   if (typeof form === 'string' && !Object.hasOwn(shrubForms, form)) throw new RangeError('Unknown shrub form: ' + form)
   if (!(amount >= 0 && amount <= 1)) throw new RangeError('bloom must lie between zero and one')
-  const level = ['full', 'mid', 'low'].indexOf(detail); if (level < 0) throw new RangeError('Unknown shrub detail: ' + detail)
+  const far = detail === 'far', level = far ? 2 : ['full', 'mid', 'low'].indexOf(detail); if (level < 0) throw new RangeError('Unknown shrub detail: ' + detail)
   const f = { ...(typeof form === 'string' ? shrubForms[form] : form), ...changes }; if (bloomColour != null) f.colour = bloomColour
-  return (f.frame ? crowned : cushion)(f, stream(seed * 7411 + 29), amount, level)
+  const shrub = (f.frame ? crowned : cushion)(f, stream(seed * 7411 + 29), amount, level)
+  if (!far) return shrub
+  const light = { wood: thin(shrub.wood, 60, 1.5, true), leaves: thin(shrub.leaves, 560, 0.8), nodes: shrub.nodes }; shrub.wood.dispose(); shrub.leaves.dispose(); return light
 }

@@ -26,6 +26,7 @@
     "./crops": "./src/crops.js",
     "./geometry": "./src/geometry.js",
     "./trees": "./src/trees.js",
+    "./conifers": "./src/conifers.js",
     "./shrubs": "./src/shrubs.js",
     "./turf": "./src/turf.js",
     "./grove": "./src/grove.js"

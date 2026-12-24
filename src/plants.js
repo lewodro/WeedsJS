@@ -23,6 +23,7 @@ import {fruitGardenShape} from './fruit-garden.js'
 import {cabbageShape} from './cabbage.js'
 import {berryBushShape} from './berry-bushes.js'
 import {gardenVineShape} from './garden-vines.js'
+import {stakeVineShape} from './stake-vine.js'
 import {storageShape,leafyRootShape} from './storage.js'
 import {butterburShape} from './butterbur.js'
 import {horsetailShape,horsetailStand} from './horsetail.js'
@@ -653,6 +654,7 @@ export function plantShape(kind,variant=0,seed=0,compact=false,underground=false
   else if(kind==='cabbage')cabbageShape(b,rng,helpers,variant,compact)
   else if(kind==='gooseberry'||kind==='blueberry'||kind==='raspberry')berryBushShape(kind,b,rng,helpers,variant,compact)
   else if(kind==='fig'||kind==='strawberry')fruitGardenShape(kind,b,rng,helpers,variant,compact)
+  else if(kind==='stakeVine')stakeVineShape(b,rng,helpers,variant,compact)
   else if(kind==='tomato'||kind==='bellPepper')nightshadeShape(kind,b,rng,helpers,variant,compact)
   else if(kind==='flax'||kind==='buckwheat')bloomCropShape(kind,b,rng,helpers,variant)
   else if(cropProfiles[kind]?.cereal)grainShape(kind,b,rng,helpers,variant,compact)

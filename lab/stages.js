@@ -24,7 +24,7 @@ export const habitats={
     target:[.2,.72,0],eye:[-2.37,1.21,2.74],range:12,shadow:5.2,age:.569,seed:371},
   hayfield:{title:'Hay meadow',species:['greatBurnet','brownKnapweed','redClover','oxeyeDaisy'],
     target:[-.14,.493,-.25],eye:[.41,.899,2.38],range:15,shadow:4.7,age:.56,seed:253,wide:9.6},
-  vineFloor:{title:'Spring vineyard',species:['grapeHyacinth','vineyard'],
+  vineFloor:{title:'Spring vineyard',species:['grapeHyacinth','vineyard','stakeVine'],
     target:[.01,.094,-.19],eye:[-.25,.37,1.08],range:10.4,shadow:3.3,age:.48,seed:97,season:'spring',wide:4.1},
   windowBox:{title:'Window box',species:['trailingPelargonium','uprightGeranium','nasturtium'],
     target:[0,.015,.12],eye:[.39,.38,2.38],range:8,shadow:1.55,age:.52,seed:41},
@@ -408,20 +408,21 @@ export function buildSpecimen(species,opts){
       const pores=skin.g.mul(.32).sub(skin.r.mul(.86)).mul(porous?1:soft?.15:.49)
       mat.colorNode=vec3(shade.add(pores).add(1).max(.08))
       mat.roughnessNode=skin.b.sub(.5).mul(.26).add(roughness).clamp(.27,1)
-    }else if(produce&&fruitRoughness!=null){
+    }else if(produce&&!climber&&fruitRoughness!=null){
       const uv=attribute('uv','vec2'),skin=part.equal(4).select(1,0)
       const finish=produceFinish(species,sample,uv,part.equal(1).select(1,0),skin)
       mat.colorNode=finish.color
       mat.roughnessNode=part.equal(4).select(finish.polish.mul(-.421).add(fruitRoughness).clamp(.24,.96),roughness)
-    }else if(produce){
+    }else if(produce&&!climber){
       const leaf=part.equal(1).or(part.equal(9))
       const blade=(['cabbage','redCabbage','savoy','kale'].includes(species)?leaf.or(part.equal(2)):leaf).select(1,0)
       const tint=geometry.userData.material.map==='gardenLeaf'?gardenLeafTint(['savoy','kale','redCabbage'].includes(species)?'cabbage':species,sample):vec3(sample.g.sub(.5).mul(1.38))
       mat.colorNode=tint.mul(blade).add(1)
       if(opts.underground)attachStorageDetail(mat,vec4(part,attribute('uv','vec2').y,attribute('uv','vec2').x.mul(2).sub(1),0))
     }else if(climber){
-      const palmate=['ivy','bostonIvy','houseVine'].includes(species)
+      const palmate=['ivy','bostonIvy','houseVine','stakeVine'].includes(species)
       mat.colorNode=climberTint(sample,palmate).mul(part.equal(1).select(1,0)).add(1)
+      if(fruitRoughness!=null)mat.roughnessNode=part.equal(4).select(fruitRoughness,roughness)
     }else if(tissueCrop){
       // Use the field's own mipmapped veins and petal pleats in close inspection.
       const blade=part.equal(1).select(1.38,0)

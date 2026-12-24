@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {MeshBasicMaterial} from 'three'
-import {growConifer,growCypress,growTree,plantTrees,treeForms} from 'weedsjs/trees'
+import {growConifer,growCypress,growPollard,growTree,plantTrees,treeForms} from 'weedsjs/trees'
 
 const triangles=t=>(t.leaves.attributes.position.count+(t.wood.index?.count??t.wood.attributes.position.count))/3
 const box=g=>{g.computeBoundingBox();return g.boundingBox}
@@ -60,4 +60,27 @@ test('far trees keep the outline with a few hundred triangles',()=>{
   assert.equal(growTree('apple',{seed:4,detail:'far',density:0}).leaves.attributes.position.count,0)
   assert.throws(()=>growTree('apple',{detail:'tiny'}),/Unknown tree detail/)
   const c=growCypress({height:12,detail:'far'});assert.ok(triangles(c)<620,'cypress '+triangles(c));assert.ok(Math.abs(box(c.leaves).max.y-12)<1.2)
+})
+test('fruit hangs in the crown and joins the leaf geometry',()=>{
+  for(const form of ['apple','pear','cherry','citrus']){
+    const bare=growTree(form,{seed:4,detail:'low'}),ripe=growTree(form,{seed:4,detail:'low',fruit:.5}),count=bare.leaves.attributes.position.count
+    assert.ok(ripe.leaves.attributes.position.count>count,form)
+    assert.deepEqual(ripe.leaves.attributes.position.array.slice(0,count*3),bare.leaves.attributes.position.array)
+    for(const a of Object.values(ripe.leaves.attributes))assert.equal(a.count,ripe.leaves.attributes.position.count)
+    // Outward faces: the winding agrees with the normals.
+    const p=ripe.leaves.attributes.position.array,n=ripe.leaves.attributes.normal.array;let out=0,all=0
+    for(let i=count*3;i<p.length;i+=9){const u=[p[i+3]-p[i],p[i+4]-p[i+1],p[i+5]-p[i+2]],v=[p[i+6]-p[i],p[i+7]-p[i+1],p[i+8]-p[i+2]];all++;if((u[1]*v[2]-u[2]*v[1])*n[i+3]+(u[2]*v[0]-u[0]*v[2])*n[i+4]+(u[0]*v[1]-u[1]*v[0])*n[i+5]>0)out++}
+    assert.ok(out/all>.95,form+' '+out/all)
+  }
+  assert.throws(()=>growTree('poplar',{fruit:.2}),/bears no fruit/);assert.throws(()=>growTree('apple',{fruit:-1}),RangeError)
+})
+test('a pollard is a sheaf of rods on a short trunk',()=>{
+  const of=o=>growPollard({seed:3,height:4.4,trunk:1.7,...o}),full=of(),far=of({detail:'far'}),bare=of({density:0})
+  for(const t of [full,far])for(const g of [t.wood,t.leaves])for(const a of Object.values(g.attributes))assert.ok(a.count>0&&a.array.every(Number.isFinite))
+  const w=box(full.wood),l=box(full.leaves)
+  assert.ok(w.min.y<0&&w.min.y>-.3);assert.ok(Math.abs(l.max.y-4.4)<.5,'top '+l.max.y);assert.ok(l.min.y>1.7,'no leaves on the trunk '+l.min.y)
+  assert.ok(l.max.x<2.6&&l.max.x>.7,'width '+l.max.x);assert.equal(bare.leaves.attributes.position.count,0)
+  assert.ok(triangles(far)<900&&triangles(far)<triangles(full)*.08,'far '+triangles(far)+' full '+triangles(full))
+  assert.deepEqual(of().leaves.attributes.position.array,full.leaves.attributes.position.array)
+  assert.throws(()=>of({trunk:9}),RangeError);assert.throws(()=>of({detail:'none'}),RangeError);assert.throws(()=>of({rods:0}),RangeError)
 })
