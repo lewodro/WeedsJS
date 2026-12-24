@@ -502,7 +502,7 @@ export function createWildPlant(options={}){
   const species=options.species??'dandelion'
   if(!Object.hasOwn(wildPlantProfiles,species))throw new RangeError('Unknown wild plant')
   const profile=wildPlantProfiles[species]
-  const reduced=profile.harvest||profile.submerged||['pond','shallows','hayfield','bulbs','window','dried','spring','floating','bank','border','primeval'].includes(profile.habitat)
+  const reduced=profile.harvest||profile.submerged||['pond','shallows','hayfield','bulbs','window','dried','spring','floating','bank','border','scrub','primeval'].includes(profile.habitat)
   const standAt=reduced?standDistance(profile,options.quality):false
   return createStand(species,profile,{heightVariation:profile.basal?.125:.18,jitter:1,
     maturity:profile.harvest?.79:.46,standAt,distance:profile.basal&&profile.habitat==='pasture'?7.5:profile.habitat==='wall'?9:17,...options})
