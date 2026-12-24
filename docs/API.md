@@ -2,7 +2,7 @@
 
 [Field lab](https://maxliebscher.github.io/WeedsJS/) · [Plant library](https://maxliebscher.github.io/WeedsJS/plants.html) · [Quick start](../README.md#quick-start) · [Light study](https://maxliebscher.github.io/WeedsJS/example.html)
 
-[Plants](#individual-plant-geometry) · [Harvest](#harvest) · [Terrain](#terrain-and-fixed-roots) · [Woodland](#primeval-woodland) · [Stands](#distant-stands) · [Seasons](#seasonal-collection) · [Grass](#grass-settings) · [Crops](#crops) · [Vineyards](#vineyards) · [Biomes](#biomes) · [Flower strips](#flower-strips-and-habitat-masks) · [Surface](#surface-and-lighting) · [Growth](#growth-and-mowing) · [Wind](#shared-weather) · [Contact](#plant-contact) · [Performance](#costs-and-limits)
+[Plants](#individual-plant-geometry) · [Harvest](#harvest) · [Terrain](#terrain-and-fixed-roots) · [Woodland](#primeval-woodland) · [Stands](#distant-stands) · [Seasons](#seasonal-collection) · [Grass](#grass-settings) · [Crops](#crops) · [Vineyards](#vineyards) · [Staked vines](#staked-vines) · [Biomes](#biomes) · [Flower strips](#flower-strips-and-habitat-masks) · [Surface](#surface-and-lighting) · [Growth](#growth-and-mowing) · [Wind](#shared-weather) · [Contact](#plant-contact) · [Performance](#costs-and-limits)
 
 [Individual geometry](#individual-plant-geometry) · [Scientific names](#scientific-names) · [Typed arrays](#buffers-for-another-renderer) · [Raw templates](#original-template-attributes) · [Mowing](#ground-cover-and-mowing) · [Ponds](#ponds-and-shallow-water) · [Formal gardens](#formal-gardens) · [Trees](#orchard-and-woodland-trees) · [Flowering shrubs](#flowering-shrubs) · [Turf for WebGL](#turf-for-the-classic-renderer) · [Wall plants](#wall-plants) · [Moss and lichens](#moss-and-lichens)
 
@@ -35,6 +35,7 @@ Plants use local meters with Y pointing up. Roots default to the origin. A wall 
 | --- | --- |
 | Vegetable garden | `tomato`, `bellPepper`, `bean`, `cucumber`, `cabbage`, `pumpkin` |
 | Fruit garden | `strawberry`, `blueberry`, `gooseberry`, `raspberry`, `fig` |
+| Vineyard without wires | `stakeVine` ([details](#staked-vines)) |
 | Root vegetables | `carrot`, `beetroot` (see also `potato` and `beet` below) |
 | Hay meadows | `greatBurnet`, `brownKnapweed`, `redClover`, `oxeyeDaisy` |
 | Spring bulbs | `grapeHyacinth` |
@@ -63,7 +64,7 @@ Plants use local meters with Y pointing up. Roots default to the origin. A wall 
 
 `plantCatalog[key]` is read-only. Each entry has a label, `scientificName`, `nameScope`, group, nominal height, profile, variant count and supported levels in ascending detail. Choose `'far'`, `'mid'` or `'near'` (default). Maize, blackberry and the seven [reef animals](#coral-garden) also have `'macro'`. Numeric indices follow the same order, starting at zero. `distances` contains suggested switch radii in descending meters. For example, below the first radius switch from far to mid. Use hysteresis when implementing your own LOD selection.
 
-The integer `variant` ranges from 0 to `variants - 1`. Reeds have two common reed variants. Cattail has its own entry. An optional integer `seed` varies individual details in generators that use a random stream. The three vineyard stocks are fixed shapes. Use `training: 'arch' | 'y' | 'lyre'` to select the form. This returns the stock without posts, wires or ground cover. For a facade use `houseVine`.
+The integer `variant` ranges from 0 to `variants - 1`. Reeds have two common reed variants. Cattail has its own entry. An optional integer `seed` varies individual details in generators that use a random stream. The three vineyard stocks are fixed shapes. Use `training: 'arch' | 'y' | 'lyre'` to select the form. This returns the stock without posts, wires or ground cover. For a facade use `houseVine`. For one vine on its own stake use [`stakeVine`](#staked-vines).
 
 The neutral pose bakes growth, cut height, maturity, wetness, drought, season and fruit retention. It excludes view-dependent effects, wind and contact. Hedge plans and baked stands can include terrain elevations. Normals and linear colors are ready to use. The field factories below animate the same source forms with per-instance variation. A standard material will respond to a scene differently from the field's thin-leaf shader.
 
@@ -78,7 +79,7 @@ const { scientificName, nameScope } = plantTaxa.ivy  // Hedera helix, species
 const reference = plantTaxa.cushionMoss            // Leucobryum glaucum, reference
 ```
 
-Both `weedsjs` and `weedsjs/geometry` export the read-only `plantTaxa` map. It covers the 181 entries in `plantCatalog` and the six presets in `surfaceProfiles`. The two fields also appear on each profile, plant template, plant or stand data object, and the `userData` of baked geometries. In mixed flower and reed stands, inspect each mesh. For surface cover, inspect the individual tuft batches in `getSurfaceData(...).tufts`. A mixed layer has no single scientific name.
+Both `weedsjs` and `weedsjs/geometry` export the read-only `plantTaxa` map. It covers the 184 entries in `plantCatalog` and the six presets in `surfaceProfiles`. The two fields also appear on each profile, plant template, plant or stand data object, and the `userData` of baked geometries. In mixed flower and reed stands, inspect each mesh. For surface cover, inspect the individual tuft batches in `getSurfaceData(...).tufts`. A mixed layer has no single scientific name.
 
 | `nameScope` | What the name describes |
 | --- | --- |
@@ -273,7 +274,7 @@ For a custom renderer, organ 10 identifies roots and stolons. Organ 11 identifie
 
 ### Garden surface maps
 
-For pickable plants, `material.map` is `produce`. A single 192 × 192 RGBA lookup supplies leaf veins and relief in red and green, fruit streaks and skin pores in blue and alpha. Apply the first pair to blades (organ 1) and the last pair to fruit (organ 4). The alpha channel contains detail, so keep the surface opaque. Use `material.fruitRoughness` as the base roughness for fruit. As the plant recedes, filter the fine highlights back to the base finish.
+For pickable plants, `material.map` is `produce` (`climber` on `stakeVine`). A single 192 × 192 RGBA lookup supplies leaf veins and relief in red and green, fruit streaks and skin pores in blue and alpha. Apply the first pair to blades (organ 1) and the last pair to fruit (organ 4). The alpha channel contains detail, so keep the surface opaque. Use `material.fruitRoughness` as the base roughness for fruit. As the plant recedes, filter the fine highlights back to the base finish.
 
 The 192 × 192 `gardenLeaf` map carries the central rib, puckering, side veins and margin of cabbage and beetroot leaves. Include cabbage wrappers (organ 2) in the leaf mask. Retrieve the maps with `getPlantMap`, upload as linear data and use clamped UVs and mipmaps.
 
@@ -721,7 +722,7 @@ scene.add(plantTrees(set, [{ at: [0, 0, 0] }, { at: [3, 0, 1], tree: 1 }, { at: 
 - **Forms** · `rhododendron`, `azalea`, `magnolia`, `wildRose`, `treePeony`, `camellia`, `chinaRose`, `hydrangea`, `laburnum`, `furze`, `heath` and the Mediterranean `bramble`, `oleander`, `laurel`, `myrtle` and `broom`. Pass an object with the fields of `shrubForms.azalea` for your own, or change single ones with `{ form: { fill: 4 } }`.
 - **Canes** · `whips: { count, length, rise }` adds canes that arch out of the shrub and hang to the ground, as on `bramble`.
 - **Bloom** · `bloom` from 0 to 1 opens the flowers, `bloomColour` changes their colour. Flowers are balls of funnels, cups, open five-petalled blooms, double blooms with several rings of petals, hanging chains or bells along a shoot.
-- **Detail** · `full` has up to about 150,000 triangles and is meant for the few plants next to the viewer. Use `mid` from about 8 m and `low`, a few thousand triangles, from about 30 m.
+- **Detail** · `full` has up to about 150,000 triangles and is meant for the few plants next to the viewer. Use `mid` from about 8 m and `low`, a few thousand triangles, from about 30 m. `far` keeps outline and colour with about 600 triangles, for shrubs by the hundred beyond 70 m.
 - **Limits** · Shrubs do not sway and have no fruit or autumn colour.
 
 ## Turf for the classic renderer
@@ -1169,6 +1170,31 @@ aisles.update(camera, seconds, wind, contact)
 Import `positionLocal` from `three/tsl` and use the same local XZ frame for the terrain, vines and cover. With positive `rowSpacing`, the central lane lies at x = 0 and the stocks sit halfway between lane centers. `alleys: 'alternate'` keeps that lane green and works every odd lane on either side. The default `'grass'` keeps all lanes green. With zero row spacing a single track meanders across the field. Adjust `gauge` and `trackWidth` in meters, and `disturbance` in [0, 1].
 
 For custom placement use `createTrackProfile({ rowSpacing: 2.25, wear: .78, alleys: 'alternate' })`. Read `sample(x, z)` for the lane, stock distance, wheel masks, soil and plant weights. Its `grass` and `weeds` callback sets work with the individual factories. `groundColorNode(xz, grassColor, soilColor)` uses the same lane geometry in the vertex shader. Use enough receiving terrain vertices to resolve each rut.
+
+### Staked vines
+
+`stakeVine` is a single grapevine tied to its own split stake, the usual form before wire trellises. The stake, the trunk, two to four bound canes, leaves and bunches share one geometry, so a host can instance thousands on a slope.
+
+```js
+import { createPlantGeometry } from 'weedsjs/geometry'
+import { createWildPlant } from 'weedsjs'
+
+const distant = createPlantGeometry('stakeVine', { variant: 0, lod: 'stand' })
+
+// Or let the field renderer place, pick and animate them.
+const slope = createWildPlant({
+  species: 'stakeVine', rowSpacing: 1.3, spacing: 1.2, jitter: 0.1,
+  heightAt: (x, z) => terrain.height(x, z)
+})
+```
+
+| Level | `near` | `mid` | `far` | `stand` |
+| --- | ---: | ---: | ---: | ---: |
+| Triangles, ripe | 14,254 to 15,172 | 2,799 to 3,003 | 1,863 to 2,069 | 56 |
+
+Stakes rise 1.68, 1.75 and 1.58 m above the root in variants 0, 1 and 2. The foliage is about 0.6 to 0.7 m wide, with single nodding tips beyond that. Variants 0 and 1 carry dark grapes, variant 2 pale ones. Stake and trunk reach 14 to 16 cm below the root, which closes the gap on a steep bank. Rotate instances freely about Y, but keep them upright.
+
+`growth` moves only the shoots, from bud break to the full bush. At zero the pruned vine and its stake remain. `season: 'winter'` drops leaves and fruit and keeps the unpruned shoots. `maturity` runs from the green flower heads to ripe bunches and `fruit` picks them. `material.map` is `climber`: use its palmate veins in red on organ 1. Wood, ties and stake are organ 0. The stake is built in, so `profile.stake` gives its radius and no separate pole is needed. The field renderer changes to the stand mesh at 14 m by default.
 
 ## Biomes
 
