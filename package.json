@@ -28,7 +28,8 @@
     "./trees": "./src/trees.js",
     "./conifers": "./src/conifers.js",
     "./shrubs": "./src/shrubs.js",
-    "./turf": "./src/turf.js"
+    "./turf": "./src/turf.js",
+    "./grove": "./src/grove.js"
   },
   "files": [
     "src",

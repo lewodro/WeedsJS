@@ -4,7 +4,7 @@
 
 [Plants](#individual-plant-geometry) · [Harvest](#harvest) · [Terrain](#terrain-and-fixed-roots) · [Woodland](#primeval-woodland) · [Stands](#distant-stands) · [Seasons](#seasonal-collection) · [Grass](#grass-settings) · [Crops](#crops) · [Vineyards](#vineyards) · [Staked vines](#staked-vines) · [Biomes](#biomes) · [Flower strips](#flower-strips-and-habitat-masks) · [Surface](#surface-and-lighting) · [Growth](#growth-and-mowing) · [Wind](#shared-weather) · [Contact](#plant-contact) · [Performance](#costs-and-limits)
 
-[Individual geometry](#individual-plant-geometry) · [Scientific names](#scientific-names) · [Typed arrays](#buffers-for-another-renderer) · [Raw templates](#original-template-attributes) · [Mowing](#ground-cover-and-mowing) · [Ponds](#ponds-and-shallow-water) · [Formal gardens](#formal-gardens) · [Trees](#orchard-and-woodland-trees) · [Flowering shrubs](#flowering-shrubs) · [Turf for WebGL](#turf-for-the-classic-renderer) · [Wall plants](#wall-plants) · [Moss and lichens](#moss-and-lichens)
+[Individual geometry](#individual-plant-geometry) · [Scientific names](#scientific-names) · [Typed arrays](#buffers-for-another-renderer) · [Raw templates](#original-template-attributes) · [Mowing](#ground-cover-and-mowing) · [Ponds](#ponds-and-shallow-water) · [Formal gardens](#formal-gardens) · [Trees](#orchard-and-woodland-trees) · [Flowering shrubs](#flowering-shrubs) · [Turf for WebGL](#turf-for-the-classic-renderer) · [Groves for WebGL](#groves-for-the-classic-renderer) · [Wall plants](#wall-plants) · [Moss and lichens](#moss-and-lichens)
 
 ## Individual plant geometry
 
@@ -751,6 +751,25 @@ turf.update(camera, seconds, wind)
 - **Detail** · `rings` lists the reach, blades per square metre, parts per blade and tile size, nearest first. The default reaches 95 m. Blades grow wider with distance to keep the ground covered.
 - **Colour** · `colour` takes GLSL with `vec3 turfColour(vec2 p, float dry)` in linear colour and `uniforms` the values it needs. Use the function of your ground material, so that the last blades melt into the ground.
 - **Limits** · Blades receive shadows but cast none, and the host's own depth or outline passes do not see the bending. The group stays at the world origin. Above `ceiling` metres over the ground the grass is hidden.
+
+## Groves for the classic renderer
+
+The subpath `weedsjs/grove` draws many trees on `WebGLRenderer`. Each tree picks its detail by distance, crowns move in the wind and leaves let the light through. See the [example page](../lab/grove.js).
+
+```js
+import { createGrove, growLevels } from 'weedsjs/grove'
+
+const grove = createGrove([growLevels('apple', { seed: 2 }), growLevels('broad', { seed: 3 })], places, { wood, leaves })
+scene.add(grove.group)
+// Once per picture, wind is a world vector:
+const changed = grove.update(camera, seconds, wind)
+```
+
+- **Places** · The same list as for `plantTrees`: `{ at, tree, turn, scale, tall, tone }`.
+- **Levels** · `growLevels(form, options, reach)` grows one tree in the details `full`, `mid`, `low` and `far`. The default reach is 20, 50 and 130 m. Distances count in tree sizes, so a tree at double scale keeps its detail twice as far. Your own levels are `{ tree, upTo }` with a last `upTo` of `Infinity`.
+- **Light** · `glow` sets how much sunlight passes through the leaves towards the viewer. The materials you pass in are cloned and stay unchanged.
+- **Shadows** · `update` returns how many trees changed their detail. A host with a still shadow map draws it again when that is more than zero.
+- **Limits** · Shadows do not follow the wind and details change without a fade.
 
 ## Wall plants
 
