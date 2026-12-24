@@ -4,14 +4,15 @@ import {plantBuilder,helpers} from './plants.js'
 import {getHedgePlan,hedgeProfiles,fringeDepth} from './hedge-plan.js'
 
 const {paint,vec,turn}=helpers
-const {lerp}=MathUtils
+const {lerp,clamp}=MathUtils
+const sat=x=>clamp(x,0,1)
 const up=vec(0,1,0)
 
 // The evergreen core, its contact line and its leaf fringe belong to
 // one indexed mesh. Compact tiers keep the same section at every joint.
 export function hedgeShape(species,options,lod){
   const plan=options.plan??getHedgePlan({...options,species})
-  const {width,height,shape,seed,variant,spans}=plan
+  const {width,height,shape,seed,variant,spans,stem=0}=plan
   if(plan.species!==species)throw new RangeError('Hedge plan and species must match')
   const which=options.span
   if(which!=null&&(!Number.isInteger(which)||!spans[which]))throw new RangeError('Unknown hedge span')
@@ -56,7 +57,7 @@ export function hedgeShape(species,options,lod){
     const excess=value-maximum+edge
     return excess<=0?value:maximum-edge*edge/(edge+excess)
   }
-  function sprig(root,face,right,across,ground,budget,number,hash,clearance=depth*.62,ceiling=ground+height){
+  function sprig(root,face,right,across,ground,budget,number,hash,clearance=depth*.62,ceiling=ground+height,floor=ground){
     if(level<2||level===2&&number%3!==0||budget<.23)return
     const rng=random(cellSeed(hash,number,variant+37))
     const spin=rng()*turn
@@ -77,7 +78,7 @@ export function hedgeShape(species,options,lod){
       const center=start.clone().lerp(end,.55).addScaledVector(face,size*.21)
       const shade=(.73+.33*rng())*(.87+.2*face.y)
       const add=(q,n,u,t,k)=>{
-        q.y=Math.max(ground,trim(q.y,ceiling))
+        q.y=Math.max(floor,trim(q.y,ceiling))
         if(shape!=='hedge'){
           const {x,z}=spans[0].sections[0]
           const r=Math.hypot(q.x-x,q.z-z)
@@ -208,8 +209,30 @@ export function hedgeShape(species,options,lod){
     }
   }
 
+  // A clear stem ends inside the crown. Its rings pivot on themselves,
+  // so the bark skips the leaf tile and stays still in the wind.
+  function trunk(k,crown){
+    const rng=random(cellSeed(seed,variant,1409)),thick=lerp(.021,.034,sat((width-.3)/1.2))
+    const sides=[4,5,7,10][level],rings=[2,3,6,10][level],top=stem+crown*.3
+    const lean=turn*rng(),bow=Math.min(.028,stem*.03),wood=paint(0x65513b,0x5b4a38,0,1)
+    let prev
+    for(let i=0;i<=rings;i++){
+      const t=i/rings,y=top*t,off=bow*Math.sin(Math.PI*t),slot=[]
+      const r=Math.min(half*.5,thick*(1-.34*t+.55*Math.exp(-y/.055)))
+      for(let j=0;j<=sides;j++){
+        const a=turn*(j%sides)/sides,n=vec(Math.cos(a),0,Math.sin(a))
+        const ridge=level<2?1:1+.07*Math.sin(a*3+t*9)
+        const q=vec(k.x+off*Math.cos(lean)+n.x*r*ridge,k.base+y,k.z+off*Math.sin(lean)+n.z*r*ridge)
+        slot.push(vertex(q,n,wood,j/sides,t,(.83+.25*sat(y/stem*4))*(1+.13*Math.sin(a*5+i*2.3)),q,k.base))
+        if(i&&j)quad(prev[j-1],prev[j],slot[j],slot[j-1])
+      }
+      prev=slot
+    }
+  }
+
   function topiary(span){
-    const k=span.sections[0],ball=shape==='ball'
+    const k=span.sections[0],ball=shape==='ball',foot=k.base+stem,crown=height-stem
+    if(stem)trunk(k,crown)
     const hash=cellSeed(seed,variant,ball?917:516)
     const rings=[5,8,11,16][level],sides=[9,13,18,26][level]
     const profile=t=>{
@@ -220,10 +243,10 @@ export function hedgeShape(species,options,lod){
     const frame=(angle,t)=>{
       const [radius,v,ny]=profile(t),x=Math.cos(angle),z=Math.sin(angle)
       const normal=vec(x*Math.sqrt(1-ny*ny),ny,z*Math.sqrt(1-ny*ny))
-      const q=vec(k.x+half*radius*x,k.base+v*height,k.z+half*radius*z)
+      const q=vec(k.x+half*radius*x,foot+v*crown,k.z+half*radius*z)
       const noise=mottling(q.x,q.y,q.z)
       q.addScaledVector(normal,depth*(noise*.21-(level<2?.13:.81))*Math.min(1,t*9))
-      q.y=!t?k.base:Math.min(k.base+height,q.y)
+      q.y=!t?foot:Math.min(k.base+height,q.y)
       return {q,normal,noise}
     }
     let prev
@@ -233,7 +256,7 @@ export function hedgeShape(species,options,lod){
         const angle=j===sides?0:turn*j/sides
         const {q,normal,noise}=frame(angle,t)
         const value=(.49+.62*Math.min(1,t*2.39)+.075*normal.y)*(1+.18*noise)
-        slot.push(vertex(q,normal,base,turn*half*j/sides,t*height,value*[1.23,1.19,1.036,.96][level],q,k.base))
+        slot.push(vertex(q,normal,base,turn*half*j/sides,t*crown,value*[1.23,1.19,1.036,.96][level],q,k.base))
         if(j<sides)points.push(q)
         if(i&&j)quad(prev[j-1],prev[j],slot[j],slot[j-1])
       }
@@ -243,14 +266,14 @@ export function hedgeShape(species,options,lod){
     }
     if(level<2)return
     const rng=random(hash)
-    const sites=Math.min(24000,Math.ceil((ball?2.03:1.15)*Math.PI*half*height*(yew?124:145)))
+    const sites=Math.min(24000,Math.ceil((ball?2.03:1.15)*Math.PI*half*crown*(yew?124:145)))
     for(let i=0;i<sites;i++){
       const angle=turn*rng(),t=ball?.5+Math.asin((rng()-.5)*1.96)/Math.PI:1-Math.sqrt(rng())
       const {q,normal}=frame(angle,t)
       const right=vec(-Math.sin(angle),0,Math.cos(angle))
       const across=vec().crossVectors(right,normal).normalize()
-      const room=Math.min(q.y-k.base,k.base+height-q.y)
-      sprig(q,normal,right,across,k.base,room/(depth*1.43),i,hash)
+      const room=Math.min(q.y-foot,k.base+height-q.y)
+      sprig(q,normal,right,across,k.base,room/(depth*1.43),i,hash,depth*.62,k.base+height,foot)
     }
   }
   const parts=[]
