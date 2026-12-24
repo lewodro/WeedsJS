@@ -667,7 +667,7 @@ The [garden view](https://maxliebscher.github.io/WeedsJS/plants.html?site=formal
 
 ## Orchard and woodland trees
 
-The subpath `weedsjs/trees` grows fruit trees, broad trees, poplars and shrubs with real branches and leaf blades, columnar cypresses, and light conifers for a whole wood. It runs on the CPU and needs only Three.js. See the [example page](../lab/trees.js).
+The subpath `weedsjs/trees` grows fruit trees, broad trees, poplars and shrubs with real branches and leaf blades, pollards, columnar cypresses, and light conifers for a whole wood. It runs on the CPU and needs only Three.js. See the [example page](../lab/trees.js).
 
 ```js
 import * as THREE from 'three'
@@ -685,6 +685,7 @@ scene.add(plantTrees(trees, [
 - **Detail** · Grow a few trees and place them often. `detail: 'mid'` suits trees from about 15 m. `detail: 'low'` uses fewer twigs and larger leaves for trees beyond about 60 m. `detail: 'far'` keeps the outline with fewer than 700 triangles for hedgerows, orchards and woods beyond about 120 m. `density` thins the foliage, `density: 0` leaves a bare tree and `blossom` from 0 to 1 sets flowering twigs.
 - **Fruit** · `fruit` from 0 to 1 is the share of twigs that bear, on `apple`, `pear`, `cherry` and `citrus`. `fruitColour` changes the colour, for example `0xd8c23a` for lemons. Fruit joins the leaf geometry, so a tree stays two draws. `detail: 'far'` leaves it out.
 - **Cypress** · `growCypress({ seed, height, spread, foot, ragged, detail })` grows a columnar evergreen for `plantTrees`. `spread` is the largest radius, `foot` the height of the lowest sprays. `detail: 'low'` keeps the outline with about a tenth of the triangles, `'far'` with about a fiftieth.
+- **Pollard** · `growPollard({ seed, height, trunk, girth, rods, spread, density, detail })` grows a willow cut back to a head: short trunk, straight rods in a sheaf. `spread` from 0 to 1 opens the sheaf, `density: 0` shows the bare rods of winter. It takes the same four levels of detail. See `?view=pollard` on the example page.
 - **Light** · Leaf normals point out of the crown, so a tree shades as one body.
 - **Limits** · Trees do not sway. Growing a full tree takes a moment, so do it once or in a worker.
 

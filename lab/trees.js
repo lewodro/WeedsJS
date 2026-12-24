@@ -2,11 +2,12 @@ import * as THREE from 'three'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js'
 import {coniferForms,createNeedleTexture,growNeedleTree} from '../src/conifers.js'
-import {growConifer,growCypress,growTree,plantTrees} from '../src/trees.js'
+import {growConifer,growCypress,growPollard,growTree,plantTrees} from '../src/trees.js'
 
 // `?view=far` sets the light level for distant trees beside the middle one, near by and 120 m away.
 // `?view=conifers` shows the four needle trees, `&at=near` a bough of each, `&at=far` the lighter levels.
 // `?view=fruit` shows bearing trees and small citrus standards.
+// `?view=pollard` shows pollards: full, mid, low and far in front, a bare one, and a row behind.
 // Two orchard rows, a poplar, a broad tree, a row of cypresses and the edge of a pine wood.
 const scene=new THREE.Scene(),renderer=new THREE.WebGLRenderer({antialias:true}),view=new URLSearchParams(location.search).get('view'),near=view==='near'
 scene.background=new THREE.Color(0xc3d2dc);scene.fog=new THREE.Fog(0xc3d2dc,60,190)
@@ -52,6 +53,12 @@ if(view==='fruit'){
   const set=[growTree('citrus',{seed:1,fruit:.16}),growTree('citrus',{seed:2,fruit:.14,fruitColour:0xd8c23a}),growTree('citrus',{seed:3,fruit:.08,blossom:.25}),growTree('apple',{seed:1,fruit:.3}),growTree('pear',{seed:2,fruit:.3}),growTree('cherry',{seed:3,fruit:.35})]
   scene.add(plantTrees(set,[0,1,2].map(i=>({at:[-1.8+i*1.8,0,2],tree:i})).concat([3,4,5].map((t,i)=>({at:[-7+i*7,0,-6],tree:t}))),materials))
   camera.position.set(0,1.9,8.4);controls.target.set(0,1.75,0)
+}
+if(view==='pollard'){
+  scene.clear();scene.add(sun,new THREE.HemisphereLight(0xdfeaf5,0x8f9a62,2.3),ground)
+  const set=[...['full','mid','low','far'].map(detail=>growPollard({seed:2,detail})),growPollard({seed:4,density:0}),growPollard({seed:5,spread:.8,height:4})]
+  scene.add(plantTrees(set,[0,1,2,3,4].map(i=>({at:[-9+i*4.5,0,0],tree:i})).concat(Array.from({length:7},(_,i)=>({at:[-15+i*5,0,-10],tree:i%2?0:5,turn:i*1.9,scale:.9+.05*(i%4)}))),materials))
+  camera.position.set(0,2.2,15);controls.target.set(0,2.3,0)
 }
 controls.update()
 const draw=()=>renderer.render(scene,camera),fit=()=>{renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();draw()}
