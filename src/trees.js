@@ -47,6 +47,15 @@ function foliage(nodes, f, r, { density = 1, blossom = 0, blossomColour = 0xf4ef
         continue
       }
       const c = r.pick(greens).clone().multiplyScalar(k), l = L * r.range(0.7, 1.15), w = W * r.range(0.8, 1.1) / 2, cup = w * 0.45, d = c.clone().multiplyScalar(0.9)
+      if (f.spray) {
+        // Several small leaves of one triangle share the room of a large one, so that simple crowns keep a fine grain.
+        for (let b = 0; b < f.spray; b++) {
+          const a = r() * 6.28, u = r.range(-1, 1) * w * 1.7, v = r() * l * 0.42, z = r.range(-0.2, 0.2) * l, ll = l * r.range(0.48, 0.7), ww = Math.max(w * 0.62, ll * 0.16), sx = Math.sin(a), cy = Math.cos(a), dip = r.range(-0.3, 0.3) * ll
+          const s = b % 2 ? c : d
+          push(o, u, v, z, s, nn); push(o, u + sx * ll * 0.45 + cy * ww, v + cy * ll * 0.45 - sx * ww, z + dip, s, nn); push(o, u + sx * ll, v + cy * ll, z - dip * 0.4, s, nn)
+        }
+        continue
+      }
       if (f.lobes) {
         // Pointed lobes round the end of the stalk, the middle one longest, with bays between them.
         const m = f.lobes, rim = [[0, 0, 0]], at = (a, d) => [Math.sin(a) * d * w * 2, l * 0.3 + Math.cos(a) * d * l * 0.7, -cup * d * d * 0.8]
@@ -139,11 +148,12 @@ export function growTree(form = 'apple', { seed = 1, density = 1, blossom = 0, b
   if (typeof form === 'string' && !Object.hasOwn(treeForms, form)) throw new RangeError('Unknown tree form: ' + form)
   for (const [k, v] of Object.entries({ density, blossom, fruit })) if (!(v >= 0) || !Number.isFinite(v)) throw new RangeError(k + ' must be zero or more')
   const f = { ...(typeof form === 'string' ? treeForms[form] : form) }
-  // Fewer, larger leaves on fewer twigs keep the same outline and shade.
+  // Fewer twigs with sprays of simple leaves keep the same outline and shade. `spray` is the number of leaves in place of one.
   if (!['full', 'mid', 'low', 'far', 'horizon'].includes(detail)) throw new RangeError('Unknown tree detail: ' + detail)
-  if (detail === 'mid') Object.assign(f, { points: Math.round(f.points * 0.6), step: f.step * 1.3, reach: f.reach * 1.25, kill: f.kill * 1.25, tip: f.tip * 1.5, clusters: Math.round(f.clusters * 0.62), leaf: f.leaf.map(v => v * 1.8), ...(f.lobes && { lobes: 3 }) })
-  else if (detail !== 'full') Object.assign(f, { points: Math.round(f.points * 0.3), step: f.step * 1.8, reach: f.reach * 1.6, kill: f.kill * 1.7, tip: f.tip * 2.2, clusters: Math.round(f.clusters * 0.45), leaf: f.leaf.map(v => v * 3), ...(f.lobes && { lobes: 3 }) })
+  if (detail === 'mid') Object.assign(f, { points: Math.round(f.points * 0.6), step: f.step * 1.3, reach: f.reach * 1.25, kill: f.kill * 1.25, tip: f.tip * 1.5, clusters: Math.round(f.clusters * 0.62), leaf: f.leaf.map(v => v * 1.8), ...(f.lobes ? { lobes: 3 } : { spray: 4 }) })
+  else if (detail !== 'full') Object.assign(f, { points: Math.round(f.points * 0.3), step: f.step * 1.8, reach: f.reach * 1.6, kill: f.kill * 1.7, tip: f.tip * 2.2, clusters: Math.round(f.clusters * 0.45), leaf: f.leaf.map(v => v * 3), lobes: 0, spray: f.lobes ? 6 : 4 })
   Object.assign(f, changes)
+  if (f.spray && !(Number.isInteger(f.spray) && f.spray > 0)) throw new RangeError('spray must be a whole number above zero')
   if (f.lobes && !(Number.isInteger(f.lobes) && f.lobes > 1)) throw new RangeError('lobes must be a whole number above one')
   if (fruit && !f.fruit) throw new RangeError('This tree form bears no fruit')
   const r = stream(seed * 7919 + 13)
@@ -244,7 +254,8 @@ export function growConifer({ seed = 1, height = 18, spread = 2.5, whorls = 15, 
 export function growCypress({ seed = 1, height = 14, spread = 1.15, foot = 0.5, ragged = 0.5, detail = 'full', green = [0x2c3d24, 0x36482a, 0x24331f, 0x3f4f2e] } = {}) {
   for (const [k, v] of Object.entries({ height, spread })) if (!(v > 0) || !Number.isFinite(v)) throw new RangeError(k + ' must be more than zero')
   if (!(foot >= 0 && foot < height)) throw new RangeError('foot must lie between zero and the height')
-  const r = stream(seed * 6151 + 5), far = detail === 'far', low = far || detail === 'low', pos = [], nor = [], col = [], tones = green.map(g => new THREE.Color(g)), c = new THREE.Color()
+  if (!['full', 'mid', 'low', 'far', 'horizon'].includes(detail)) throw new RangeError('Unknown tree detail: ' + detail)
+  const r = stream(seed * 6151 + 5), far = detail === 'far' || detail === 'horizon', low = far || detail === 'low', pos = [], nor = [], col = [], tones = green.map(g => new THREE.Color(g)), c = new THREE.Color()
   // Few strong limbs run up the column and leave shallow furrows between them.
   const ribs = Array.from({ length: 7 }, () => ({ a: r() * 6.28, twist: r.range(-0.35, 0.35), k: r.range(0.1, 0.24) }))
   const crown = height - foot
