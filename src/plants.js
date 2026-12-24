@@ -15,6 +15,7 @@ import {rootCropShape} from './roots.js'
 import {wildPlantProfiles,climberProfiles} from './species.js'
 import {hedgeProfiles} from './hedge-plan.js'
 import {groundShape} from './groundcover.js'
+import {ruderalShape} from './ruderals.js'
 import {vergeShape} from './verge.js'
 import {fernShape} from './ferns.js'
 import {greatFernShape} from './great-ferns.js'
@@ -685,6 +686,7 @@ export function plantShape(kind,variant=0,seed=0,compact=false,underground=false
   else if(habitat==='primeval')greatFernShape(kind,b,rng,helpers,variant,compact)
   else if(habitat==='wall'||habitat==='woodland')fernShape(kind,b,rng,helpers,variant)
   else if(habitat==='verge')vergeShape(kind,b,rng,helpers,variant)
+  else if(habitat==='waste')ruderalShape(kind,b,rng,helpers,variant,compact)
   else if(habitat==='water')marshShape(kind,b,rng,helpers,variant)
   else throw new RangeError('Unknown crop')
   if(underground&&!profile?.kitchen)storageShape(kind,b,random(0x64135+variant*4721+seed*65479),helpers,variant,compact)

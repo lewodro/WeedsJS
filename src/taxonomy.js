@@ -181,6 +181,8 @@ export const plantTaxa=Object.freeze({
   bugloss:name('Echium vulgare'),
   mullein:name('Verbascum thapsus'),
   yarrow:name('Achillea millefolium'),
+  dock:name('Rumex obtusifolius'),
+  burdock:name('Arctium lappa'),
   ostrichFern:name('Matteuccia struthiopteris'),
   bracken:name('Pteridium aquilinum'),
   royalFern:name('Osmunda regalis'),
