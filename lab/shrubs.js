@@ -23,6 +23,11 @@ if(!south)for(let i=0;i<34;i++){const h=n=>Math.abs(Math.sin((i+1)*n)*43758.5453
 scene.add(plantTrees(set,places,materials))
 const camera=new THREE.PerspectiveCamera(near?34:38,1,.05,200),controls=new OrbitControls(camera,renderer.domElement)
 if(near){camera.position.set(-2.6,1.6,3.4);controls.target.set(-2.8,.95,-1)}else{camera.position.set(0,3.1,12.5);controls.target.set(0,1.2,-2)}
+if(query.get('view')==='garden'){ // peony, China rose, hydrangea and camellia in two colours each
+  scene.children.filter(o=>o.isGroup).forEach(o=>scene.remove(o))
+  const kinds=[['treePeony'],['chinaRose'],['hydrangea'],['camellia'],['treePeony',0xf3e6ea],['chinaRose',0x9c1734],['hydrangea',0x9fb0dc],['camellia',0xf4eee6]].map(([f,bloomColour],i)=>growShrub(f,{seed:i+1,bloomColour,detail}))
+  scene.add(plantTrees(kinds,kinds.map((_,i)=>({tree:i,at:[-2.8+(i%4)*1.85,0,i<4?0:-2.1]})),materials));camera.position.set(0,1.75,5.8);controls.target.set(0,.8,-.6)
+}
 controls.update()
 const draw=()=>renderer.render(scene,camera),fit=()=>{renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();draw()}
 controls.addEventListener('change',draw);addEventListener('resize',fit);fit()
