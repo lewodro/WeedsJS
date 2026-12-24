@@ -1,0 +1,28 @@
+import * as THREE from 'three'
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js'
+import {growShrub} from '../src/shrubs.js'
+import {plantTrees} from '../src/trees.js'
+
+// A walk between flowering shrubs, heath at its edge. `?view=near` for a close look, `?detail=mid` or `low` for the lighter levels.
+const query=new URLSearchParams(location.search),near=query.get('view')==='near',detail=query.get('detail')??'full'
+const scene=new THREE.Scene(),renderer=new THREE.WebGLRenderer({antialias:true})
+scene.background=new THREE.Color(0xc3d2dc);scene.fog=new THREE.Fog(0xc3d2dc,25,90)
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.toneMapping=THREE.NeutralToneMapping
+document.body.append(renderer.domElement)
+const sun=new THREE.DirectionalLight(0xfff0d8,3.2);sun.position.set(-9,16,12);sun.castShadow=true;sun.shadow.mapSize.set(4096,4096);sun.shadow.normalBias=.02;sun.shadow.bias=-.0004
+Object.assign(sun.shadow.camera,{left:-14,right:14,top:14,bottom:-14,far:50})
+scene.add(sun,new THREE.HemisphereLight(0xdfeaf5,0x8f9a62,1.8))
+const ground=new THREE.Mesh(new THREE.CircleGeometry(100,48).rotateX(-Math.PI/2),new THREE.MeshStandardMaterial({color:0x76854a,roughness:1}));ground.receiveShadow=true;scene.add(ground)
+scene.environment=new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(),.04).texture;scene.environmentIntensity=.6
+const matte=o=>new THREE.MeshStandardMaterial({vertexColors:true,roughness:.8,...o}),materials={wood:matte(),leaves:matte({side:THREE.DoubleSide,roughness:.55})}
+const set=[['rhododendron'],['rhododendron',0xe4d3e6],['azalea'],['azalea',0xd84b34],['magnolia'],['wildRose'],['laburnum'],['furze'],['heath'],['heath',0xf0dfe6]].map(([f,bloomColour],i)=>growShrub(f,{seed:i+1,bloomColour,detail}))
+const at=(tree,x,z,turn=0,scale=1)=>({tree,at:[x,0,z],turn,scale}),places=[at(0,-5.2,-2),at(1,-8.3,-4,2),at(0,-2.6,-5,4,1.15),at(4,1.2,-6),at(6,5.6,-5),at(2,-2.3,-1,1),at(3,.4,-1.8,2),at(5,3.1,-1.6),at(7,5.7,-1.2),at(7,7.2,-2.2,2),at(0,9,-5,3)]
+for(let i=0;i<34;i++){const h=n=>Math.abs(Math.sin((i+1)*n)*43758.5453)%1;places.push(at(h(3.1)<.7?8:9,-6.5+13*h(12.98),.6+1.5*h(78.23),h(9.1)*6.28,.75+.5*h(5.3)))}
+scene.add(plantTrees(set,places,materials))
+const camera=new THREE.PerspectiveCamera(near?34:38,1,.05,200),controls=new OrbitControls(camera,renderer.domElement)
+if(near){camera.position.set(-2.6,1.6,3.4);controls.target.set(-2.8,.95,-1)}else{camera.position.set(0,3.1,12.5);controls.target.set(0,1.2,-2)}
+controls.update()
+const draw=()=>renderer.render(scene,camera),fit=()=>{renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();draw()}
+controls.addEventListener('change',draw);addEventListener('resize',fit);fit()
+document.documentElement.dataset.ready='yes'

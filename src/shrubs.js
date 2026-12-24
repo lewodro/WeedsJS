@@ -1,0 +1,147 @@
+// Flowering shrubs, small flowering trees and heath. CPU only: no renderer, shader or DOM. Metres, y up, stem base at the origin.
+import * as THREE from 'three'
+import { build, limbs, skeleton, stream } from './branching.js'
+
+const bush = { trunk: 0.15, step: 0.15, reach: 0.8, kill: 0.26, crook: 0.4, bark: 0x6a5a48, tip: 0.005, stems: 5 }
+/**
+ * `frame` holds the branch fields of `treeForms`. `leaf` is length and width, `whorl` the leaves round a shoot, `fill` the shoots on each piece of thin wood, `droop` how far they hang.
+ * `flower` is a `truss` (ball of funnels), `cup` (single bloom), `open` (flat five petals) or `raceme` (hanging chain).
+ * Forms with `shoots` instead of a `frame` are cushions of upright shoots with needles.
+ */
+export const shrubForms = {
+  rhododendron: { frame: { ...bush, crown: [1.75, 1.35, 1.75], centre: 1.2, points: 520 }, fill: 5, leaf: [0.15, 0.046], whorl: 9, droop: 0.35, green: [0x2f4a27, 0x3a572e, 0x27401f], flower: 'truss', count: 15, size: 0.036, ball: 0.062, petals: 5, colour: 0xb27bb8, eye: 0x7d3f86, share: 0.2 },
+  azalea: { frame: { ...bush, crown: [1.15, 0.85, 1.15], centre: 0.95, points: 430, step: 0.12, reach: 0.65, kill: 0.21 }, fill: 6, leaf: [0.07, 0.025], whorl: 7, droop: -0.35, green: [0x5b7a34, 0x6b8a3e, 0x4c692b], flower: 'truss', count: 9, size: 0.03, ball: 0.045, petals: 5, colour: 0xe58a2f, eye: 0xc8482a, share: 0.27, stamens: true },
+  magnolia: { frame: { ...bush, trunk: 1, stems: 2, crown: [1.9, 2.1, 1.9], centre: 2.7, points: 480, step: 0.2, reach: 1, kill: 0.34, tip: 0.007, bark: 0x7d776c }, fill: 4, leaf: [0.19, 0.078], whorl: 8, droop: 0.1, green: [0x3c5a2b, 0x4a6b33, 0x314d25], flower: 'cup', size: 0.13, petals: 9, colour: 0xf6f0e2, eye: 0xc9b26a, share: 0.09 },
+  wildRose: { frame: { ...bush, crown: [1.1, 0.75, 1.1], centre: 0.85, points: 430, step: 0.12, reach: 0.65, kill: 0.21, crook: 0.55, bark: 0x5f4a38 }, fill: 9, leaf: [0.046, 0.027], whorl: 8, droop: 0, green: [0x4b6c30, 0x5b7d3a, 0x3e5b28], flower: 'open', size: 0.032, petals: 5, colour: 0xe79ab4, eye: 0xe6c95a, share: 0.2 },
+  laburnum: { frame: { ...bush, trunk: 1.7, stems: 2, crown: [1.8, 1.7, 1.8], centre: 3.5, points: 480, step: 0.2, reach: 1, kill: 0.34, tip: 0.007, bark: 0x5e6047 }, fill: 6, leaf: [0.062, 0.028], whorl: 9, droop: 0.15, green: [0x5d7d3c, 0x6c8c47, 0x4e6c32], flower: 'raceme', count: 20, size: 0.023, length: 0.3, petals: 3, colour: 0xf0c92c, eye: 0xc9921c, share: 0.3 },
+  furze: { shoots: 460, height: 1.15, spread: 0.85, needle: 0.03, rows: 15, side: 0.7, green: [0x3f5a2c, 0x4c6833, 0x344c25], bark: 0x5a4c38, bells: 0.7, size: 0.02, colour: 0xf2c21d, eye: 0xd99a12, share: 0.75 },
+  heath: { shoots: 230, height: 0.34, spread: 0.36, needle: 0.0085, rows: 24, green: [0x40562f, 0x4d6537, 0x354a28], bark: 0x5d4a3a, bells: 0.42, size: 0.0062, colour: 0xb45d92, eye: 0x7e3a68, share: 0.85 }
+}
+
+/** Collects triangles in linear vertex colours; faces turn towards their shading normal. */
+function sheet() {
+  const pos = [], nor = [], uv = [], col = [], u = new THREE.Vector3(), v = new THREE.Vector3()
+  const put = (p, n, c, k) => { pos.push(p.x, p.y, p.z); nor.push(n.x, n.y, n.z); uv.push(p.x, p.y); col.push(c.r * k, c.g * k, c.b * k) }
+  return {
+    tri(a, b, c, n, ca, cb = ca, cc = cb, ka = 1, kb = ka, kc = kb) {
+      const flip = u.subVectors(b, a).cross(v.subVectors(c, a)).dot(n) < 0
+      put(a, n, ca, ka); if (flip) { put(c, n, cc, kc); put(b, n, cb, kb) } else { put(b, n, cb, kb); put(c, n, cc, kc) }
+    },
+    geometry: () => build(pos, nor, uv, col)
+  }
+}
+/** Local frame round `y`. */
+function frame(y, turn = 0) {
+  const Y = y.clone().normalize(), X = new THREE.Vector3(Math.abs(Y.x) < 0.9 ? 1 : 0, 0, Math.abs(Y.x) < 0.9 ? 0 : 1).cross(Y).normalize().applyAxisAngle(Y, turn)
+  return { X, Y, Z: new THREE.Vector3().crossVectors(X, Y) }
+}
+const at = (o, X, x, Y, y, Z, z) => new THREE.Vector3(o.x + X.x * x + Y.x * y + Z.x * z, o.y + X.y * x + Y.y * y + Z.y * z, o.z + X.z * x + Y.z * y + Z.z * z)
+
+/** Petals round an axis: `open` 1 lies flat, 0 closes to a tube. */
+function bloom(S, o, axis, { size, petals, open, width, colour, eye, n, turn, step = 1, k = 1 }) {
+  const { X, Y, Z } = frame(axis, turn), centre = at(o, X, 0, Y, size * (1 - open) * 0.1, Z, 0), w = width * Math.PI / petals
+  for (let i = 0; i < petals; i += step) {
+    const a = i / petals * Math.PI * 2, P = (da, d, h) => at(o, X, Math.cos(a + da) * size * d, Y, size * h, Z, Math.sin(a + da) * size * d), rise = 1 - open
+    const l = P(-w, 0.62 * (0.35 + 0.65 * open), rise * 0.75 + 0.12), q = P(w, 0.62 * (0.35 + 0.65 * open), rise * 0.75 + 0.12), tip = P(0, 0.45 + 0.6 * open, rise + 0.06)
+    S.tri(centre, l, q, n, eye, colour, colour, k); S.tri(l, tip, q, n, colour, colour, colour, k, k * 1.08, k)
+  }
+}
+
+function leaf(S, o, dir, up, l, w, droop, c, n, k, level) {
+  const X = new THREE.Vector3().crossVectors(dir, up).normalize(), Z = new THREE.Vector3().crossVectors(X, dir).normalize(), P = (x, t) => at(o, X, x * w / 2, dir, l * t, Z, -droop * l * t * t + Math.abs(x) * w * 0.16)
+  if (level) { const a = P(0, 0), b = P(-1, 0.5), d = P(1, 0.5), e = P(0, 1); S.tri(a, b, e, n, c, c, c, k * 0.8, k, k * 1.05); S.tri(a, d, e, n, c, c, c, k * 0.75, k * 0.9, k); return }
+  const m = [P(0, 0), P(0, 0.4), P(0, 0.75), P(0, 1)]
+  for (const s of [-1, 1]) {
+    const a = P(s, 0.4), b = P(s * 0.8, 0.75), q = k * (s > 0 ? 1 : 0.88)
+    S.tri(m[0], a, m[1], n, c, c, c, k * 0.8, q, k * 1.2); S.tri(m[1], a, b, n, c, c, c, k * 1.2, q, q); S.tri(m[1], b, m[2], n, c, c, c, k * 1.2, q, k * 1.15); S.tri(m[2], b, m[3], n, c, c, c, k * 1.15, q, q)
+  }
+}
+
+function crowned(f, r, bloomAmount, level) {
+  const F = { ...f.frame }
+  if (level) Object.assign(F, { points: Math.round(F.points * (level > 1 ? 0.42 : 0.65)), step: F.step * (level > 1 ? 1.6 : 1.25), reach: F.reach * (level > 1 ? 1.6 : 1.25), kill: F.kill * (level > 1 ? 1.5 : 1.2), tip: F.tip * (level > 1 ? 2.2 : 1.5) })
+  const nodes = skeleton(F, r), S = sheet(), greens = f.green.map(g => new THREE.Color(g)), colour = new THREE.Color(f.colour), eye = new THREE.Color(f.eye), middle = new THREE.Vector3(0, F.centre - F.crown[1] * 0.4, 0), up = new THREE.Vector3(0, 1, 0)
+  const big = [1, 1.45, 2.5][level], whorl = [f.whorl, Math.ceil(f.whorl * 0.7), 4][level], out = new THREE.Vector3(), twig = new THREE.Vector3(), bark = new THREE.Color(f.frame.bark)
+  for (const q of nodes) {
+    if (q.parent < 0 || q.radius > F.tip * 2.4) continue
+    const end = !q.kids.length, spots = Math.max(1, Math.round(f.fill * (end ? 1 : 0.6) * [1, 0.75, 0.6][level]))
+    for (let s = 0; s < spots; s++) {
+      // A shoot: it bends to the light and carries its leaves in a whorl under the bud.
+      out.copy(q.p).sub(middle).normalize()
+      const depth = Math.min(1, Math.hypot(q.p.x / F.crown[0], (q.p.y - F.centre) / F.crown[1], q.p.z / F.crown[2])), axis = q.dir.clone().addScaledVector(out, 0.9).addScaledVector(up, 0.45); axis.x += r.range(-1, 1) * 0.5; axis.z += r.range(-1, 1) * 0.5; axis.normalize()
+      const side = new THREE.Vector3(r.range(-1, 1), r.range(-0.7, 0.8), r.range(-1, 1)).normalize().addScaledVector(q.dir, 0.4), o = q.p.clone().addScaledVector(side, s ? f.fill * f.leaf[0] * 0.32 * r.range(0.4, 1.1) + 0.03 : 0).addScaledVector(axis, F.step * r.range(0.1, 0.9)); if (o.y < 0.04) continue
+      if (s) { twig.crossVectors(side, axis).normalize().multiplyScalar(F.tip * 0.5); S.tri(q.p.clone().add(twig), q.p.clone().sub(twig), o, out, bark) }
+      const { X, Y, Z } = frame(axis, r() * 6.28), c = r.pick(greens), tone = (0.5 + 0.62 * depth) * r.range(0.85, 1.15)
+      for (let i = 0; i < whorl; i++) {
+        const a = i * 2.4 + r.range(-0.2, 0.2), lift = r.range(0.05, 0.6), d = new THREE.Vector3().addScaledVector(X, Math.cos(a)).addScaledVector(Z, Math.sin(a)).addScaledVector(Y, lift).normalize(), n = d.clone().multiplyScalar(0.35).addScaledVector(out, 0.75).addScaledVector(up, 0.4).normalize()
+        leaf(S, o.clone().addScaledVector(Y, -i * f.leaf[0] * 0.03), d, Y, f.leaf[0] * big * r.range(0.75, 1.12), f.leaf[1] * big * r.range(0.85, 1.1), f.droop, c, n, tone * r.range(0.85, 1.15), level)
+      }
+      if (!(r() < f.share * [1, 1.35, 2.2][level] * bloomAmount * (end ? 1 : 0.7) * (depth > 0.62 ? 1 : 0.1))) continue
+      flower(S, f, r, o.addScaledVector(Y, f.leaf[0] * 0.18), Y, out, colour, eye, level)
+    }
+  }
+  return { wood: limbs(nodes, F), leaves: S.geometry(), nodes: nodes.length }
+}
+
+function flower(S, f, r, o, Y, out, colour, eye, level) {
+  const base = { petals: f.petals, colour, eye }, tone = r.range(0.88, 1.1), size = f.size * r.range(0.88, 1.12), swell = [1, 1.35, 2.3][level]
+  if (f.flower === 'cup') return bloom(S, o, Y, { ...base, size: size * (level > 1 ? 1.3 : 1), open: r.range(0.35, 0.8), width: 1.25, n: Y.clone().addScaledVector(out, 0.6).normalize(), turn: r() * 6, step: level > 1 ? 2 : 1, k: tone })
+  if (f.flower === 'open') {
+    for (let i = 0; i < (level > 1 ? 1 : 3); i++) { const { X, Z } = frame(Y, r() * 6.28), d = Y.clone().addScaledVector(X, r.range(-0.7, 0.7)).addScaledVector(Z, r.range(-0.7, 0.7)).normalize(); bloom(S, o.clone().addScaledVector(d, size * r.range(0.8, 1.8)), d, { ...base, size: size * swell, open: 0.9, width: 1.15, n: d.clone().addScaledVector(out, 0.6).normalize(), turn: r() * 6, k: tone }) }
+    return
+  }
+  const count = [f.count, Math.round(f.count * 0.6), Math.max(3, Math.round(f.count * 0.25))][level]
+  if (f.flower === 'raceme') {
+    const foot = o.clone().addScaledVector(out, 0.05), sway = new THREE.Vector3(r.range(-1, 1), 0, r.range(-1, 1)).multiplyScalar(0.12), l = f.length * r.range(0.7, 1.15)
+    for (let i = 0; i < count; i++) {
+      const t = (i + 0.5) / count, a = i * 2.4, wide = 0.032 * (1 - t * 0.75), p = foot.clone().addScaledVector(sway, t * l * 3); p.y -= t * l; const d = new THREE.Vector3(Math.cos(a), 0.1, Math.sin(a))
+      bloom(S, p.addScaledVector(d, wide), d, { ...base, size: size * swell * (1.25 - t * 0.6), open: 0.6, width: 0.9, n: d.clone().addScaledVector(out, 0.5).normalize(), turn: 1.57, k: tone })
+    }
+    return
+  }
+  // Truss: funnels point out of the upper two thirds of a ball.
+  const { X, Z } = frame(Y, r() * 6.28), ball = f.ball * r.range(0.85, 1.1)
+  for (let i = 0; i < count; i++) {
+    const h = 1 - (i + 0.5) / count * 1.25, s = Math.sqrt(Math.max(0, 1 - h * h)), a = i * 2.4, d = new THREE.Vector3().addScaledVector(Y, h).addScaledVector(X, Math.cos(a) * s).addScaledVector(Z, Math.sin(a) * s).normalize(), p = o.clone().addScaledVector(Y, ball * 0.4).addScaledVector(d, ball)
+    const n = d.clone().addScaledVector(out, 0.5).normalize(); bloom(S, p, d, { ...base, size: size * swell, open: 0.62, width: 1.2, n, turn: r() * 6, k: tone * (0.8 + 0.25 * Math.max(0, h)) })
+    if (f.stamens && !level) { const side = new THREE.Vector3().crossVectors(d, Y).normalize().multiplyScalar(0.0012), tip = p.clone().addScaledVector(d, size * 1.9); tip.y += size * 0.3; S.tri(p.clone().add(side), p.clone().sub(side), tip, n, eye, eye, colour) }
+  }
+}
+
+function cushion(f, r, bloomAmount, level) {
+  const S = sheet(), W = sheet(), greens = f.green.map(g => new THREE.Color(g)), bark = new THREE.Color(f.bark), colour = new THREE.Color(f.colour), eye = new THREE.Color(f.eye)
+  const shoots = Math.round(f.shoots * [1, 0.6, 0.22][level]), rows = Math.round(f.rows * [1, 0.55, 0.3][level]), needle = f.needle * [1, 1.7, 3.6][level], swell = [1, 1.5, 3][level]
+  for (let i = 0; i < shoots; i++) {
+    const q = Math.sqrt((i + 0.5) / shoots), a = i * 2.39996 + r.range(-0.2, 0.2), lean = q * r.range(0.75, 1.05), dir = new THREE.Vector3(Math.cos(a) * lean * f.spread, f.height * (1 - 0.42 * q * q) * r.range(0.78, 1.12), Math.sin(a) * lean * f.spread), foot = new THREE.Vector3(Math.cos(a) * q * f.spread * 0.22, -0.02, Math.sin(a) * q * f.spread * 0.22)
+    // Side shoots leave the main ones part of the way up and spread.
+    if (r() < (f.side ?? 0)) { const t = r.range(0.25, 0.85); foot.addScaledVector(dir, t); dir.multiplyScalar(r.range(0.2, 0.42)); dir.x += r.range(-1, 1) * f.spread * 0.3; dir.z += r.range(-1, 1) * f.spread * 0.3; dir.y = Math.abs(dir.y) * r.range(0.3, 1.2) }
+    const P = t => new THREE.Vector3(foot.x + dir.x * t, foot.y + dir.y * (t * 1.18 - t * t * 0.18), foot.z + dir.z * t), out = new THREE.Vector3(dir.x * 1.5, f.height * 0.8, dir.z * 1.5).normalize(), c = r.pick(greens), thick = f.height * 0.0065 * swell, side = new THREE.Vector3(-dir.z, 0, dir.x); if (side.lengthSq() < 1e-8) side.set(1, 0, 0); side.normalize().multiplyScalar(thick)
+    W.tri(P(0).add(side), P(0).sub(side), P(0.95), out, bark); W.tri(P(0).add(side).addScaledVector(out, thick), P(0).addScaledVector(out, -thick), P(0.95), side.clone().normalize(), bark)
+    const flowers = r() < Math.min(1, f.share * (1 + level * 0.2)) * bloomAmount, start = 0.12, { X, Y, Z } = frame(dir, r() * 6.28)
+    for (let j = 0; j < rows; j++) {
+      const t = start + (1 - start) * (j + r()) / rows, o = P(t), shade = 0.42 + 0.68 * Math.min(1, Math.max(t * 0.6, o.y / f.height))
+      for (let b = 0; b < 3; b++) {
+        const e = j * 1.1 + b * 2.094, d = new THREE.Vector3().addScaledVector(X, Math.cos(e)).addScaledVector(Z, Math.sin(e)).addScaledVector(Y, 0.55).normalize(), w = new THREE.Vector3().crossVectors(d, Y).normalize().multiplyScalar(needle * 0.13), n = d.clone().multiplyScalar(0.5).add(out).normalize()
+        S.tri(o.clone().add(w), o.clone().sub(w), o.clone().addScaledVector(d, needle * r.range(0.7, 1.2)), n, c, c, c, shade * 0.8, shade * 0.8, shade * 1.2)
+      }
+      if (flowers && t > 1 - f.bells && r() < 0.85) for (let b = 0; b < (level ? 1 : 2); b++) {
+        const e = r() * 6.28, d = new THREE.Vector3().addScaledVector(X, Math.cos(e)).addScaledVector(Z, Math.sin(e)).addScaledVector(Y, 0.3).normalize()
+        bloom(S, o.clone().addScaledVector(d, f.size * 0.4), d, { size: f.size * swell * r.range(0.8, 1.15), petals: 3, open: 0.4, width: 1, colour, eye, n: d.clone().add(out).normalize(), turn: e, k: r.range(0.85, 1.12) })
+      }
+    }
+  }
+  return { wood: W.geometry(), leaves: S.geometry(), nodes: shoots }
+}
+
+/**
+ * Grows one flowering shrub. Returns `{ wood, leaves, nodes }` like `growTree`, so that `plantTrees` places both.
+ * `form` is a key of `shrubForms` or an object with the same fields, `options.form` changes single fields. `bloom` from 0 to 1 opens the
+ * flowers and `bloomColour` tints them. `detail` is `full`, `mid` from about 8 m or `low` from about 30 m.
+ */
+export function growShrub(form = 'rhododendron', { seed = 1, bloom: amount = 1, bloomColour, form: changes, detail = 'full' } = {}) {
+  if (typeof form === 'string' && !Object.hasOwn(shrubForms, form)) throw new RangeError('Unknown shrub form: ' + form)
+  if (!(amount >= 0 && amount <= 1)) throw new RangeError('bloom must lie between zero and one')
+  const level = ['full', 'mid', 'low'].indexOf(detail); if (level < 0) throw new RangeError('Unknown shrub detail: ' + detail)
+  const f = { ...(typeof form === 'string' ? shrubForms[form] : form), ...changes }; if (bloomColour != null) f.colour = bloomColour
+  return (f.frame ? crowned : cushion)(f, stream(seed * 7411 + 29), amount, level)
+}
