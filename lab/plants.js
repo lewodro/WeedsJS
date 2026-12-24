@@ -82,7 +82,7 @@ const catalogs=[
   ['Hay meadow','hayfield'],['Spring bulbs','bulbs'],['Window boxes','window'],['Kitchen garden','border'],['Bedding and pots','bedding'],
   ['Wild shrubs','scrub'],['Clipped hedges','hedge'],['River bank','bank'],['Floating','floating'],['Pond surface','pond'],['Shallow water','shallows'],['Seagrass & algae','lagoon'],['Reef animals','animals'],
   ['Spring woodland','spring'],['Dry stems','dried'],
-  ['Pasture','pasture'],['Climbers','climber'],['Masonry','wall'],['Field margins','verge'],
+  ['Pasture','pasture'],['Climbers','climber'],['Masonry','wall'],['Field margins','verge'],['Farmyard edges','waste'],
   ['Primeval woodland','primeval'],['Woodland','woodland'],['Wetland','water'],['Grass','grass'],['Tall grasses','tall'],
   ...cropSets.map((keys,i)=>[families[i],keys]),['Wildflowers','flower'],['Understory','understory']
 ]

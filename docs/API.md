@@ -57,6 +57,7 @@ Plants use local meters with Y pointing up. Roots default to the origin. A wall 
 | Wall climbers | `ivy`, `bostonIvy`, `virginiaCreeper`, `honeysuckle`, `clematis`, `houseVine`, `climbingRose` |
 | Masonry joints | `stonecrop`, `wallFern` |
 | Field margins | `wildCarrot`, `chicory`, `bugloss`, `mullein`, `yarrow` |
+| Farmyard edges | `dock`, `burdock` |
 | Woodland | `woodFern` |
 | Wet ground | `sedge`, `rush`, `cattail`, `yellowIris` |
 | Grass and tall stands | `meadow`, `painterly`, `lawn`, `hay`, `reeds` |
@@ -80,7 +81,7 @@ const { scientificName, nameScope } = plantTaxa.ivy  // Hedera helix, species
 const reference = plantTaxa.cushionMoss            // Leucobryum glaucum, reference
 ```
 
-Both `weedsjs` and `weedsjs/geometry` export the read-only `plantTaxa` map. It covers the 189 entries in `plantCatalog` and the six presets in `surfaceProfiles`. The two fields also appear on each profile, plant template, plant or stand data object, and the `userData` of baked geometries. In mixed flower and reed stands, inspect each mesh. For surface cover, inspect the individual tuft batches in `getSurfaceData(...).tufts`. A mixed layer has no single scientific name.
+Both `weedsjs` and `weedsjs/geometry` export the read-only `plantTaxa` map. It covers the 191 entries in `plantCatalog` and the six presets in `surfaceProfiles`. The two fields also appear on each profile, plant template, plant or stand data object, and the `userData` of baked geometries. In mixed flower and reed stands, inspect each mesh. For surface cover, inspect the individual tuft batches in `getSurfaceData(...).tufts`. A mixed layer has no single scientific name.
 
 | `nameScope` | What the name describes |
 | --- | --- |
