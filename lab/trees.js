@@ -2,8 +2,9 @@ import * as THREE from 'three'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js'
 import {coniferForms,createNeedleTexture,growNeedleTree,growNeedleTufts} from '../src/conifers.js'
-import {closeBark,closeLeaves} from '../src/close.js'
+import {closeBark,closeLeaves,closePlant} from '../src/close.js'
 import {createPalmateTexture,createPalmateWind,crownLight,growPalmateLeaves} from '../src/palmate.js'
+import {createPlantGeometry} from '../src/geometry.js'
 import {growShrub} from '../src/shrubs.js'
 import {growConifer,growCypress,growPollard,growTree,plantTrees} from '../src/trees.js'
 
@@ -12,6 +13,7 @@ import {growConifer,growCypress,growPollard,growTree,plantTrees} from '../src/tr
 // `?view=tufts` puts needle brushes on bare forked twigs.
 // `?view=palmate` puts hand-shaped leaves on a round crown in three levels of detail, in a light wind. `&time=3` holds a moment.
 // `?view=close` compares `full` on the left with `close` on the right, `&at=leaf`, `&at=shrub` and `&at=bark` go near.
+// `?view=garden` shows vegetables from `weedsjs/geometry`, plain in front and with `closePlant` behind.
 // `?view=fruit` shows bearing trees and small citrus standards.
 // `?view=waterside` shows willow, alder and oak at every level of detail and a wood of horizon lumps behind.
 // `?view=pollard` shows pollards: full, mid, low and far in front, a bare one, and a row behind.
@@ -94,6 +96,13 @@ if(view==='close'){
   scene.clear();scene.add(sun,new THREE.HemisphereLight(0xdfeaf5,0x8f9a62,2.3),ground)
   for(const [i,detail] of ['full','close'].entries())scene.add(plantTrees([growTree('apple',{seed:1,fruit:.2,detail}),growShrub('wildRose',{seed:5,detail}),growShrub('hydrangea',{seed:6,detail})],[{at:[-3.4+i*6.8,0,-1]},{at:[-2.6+i*5.2,0,3],tree:1},{at:[-.8+i*1.6,0,4],tree:2}],i?near:materials))
   const look={leaf:[[1.6,2.1,2.4],[2.6,2.3,.6]],shrub:[[.9,1.25,5.9],[1.2,.85,4]],bark:[[3.2,1.1,.6],[3.4,1,-1]]}[at]??[[0,2,9],[0,1.6,0]];camera.position.set(...look[0]);controls.target.set(...look[1])
+}
+if(view==='garden'){
+  scene.clear();scene.add(sun,new THREE.HemisphereLight(0xdfeaf5,0x8f9a62,2.3),ground)
+  for(const [i,k] of ['cabbage','lettuce','chard','beetroot','carrot','parsley','onion'].entries())for(const row of [0,1]){
+    const g=createPlantGeometry(k,{lod:'near',variant:row}),plain=matte({side:THREE.DoubleSide,roughness:.8}),m=new THREE.Mesh(g,row?closePlant(plain,k):plain);m.position.set(-1.35+i*.45,0,-row*.55);m.castShadow=m.receiveShadow=true;scene.add(m)
+  }
+  camera.position.set(0,1.5,2.2);controls.target.set(0,.1,-.25)
 }
 if(view==='pollard'){
   scene.clear();scene.add(sun,new THREE.HemisphereLight(0xdfeaf5,0x8f9a62,2.3),ground)
