@@ -104,3 +104,29 @@ export function growPalmateLeaves(shoots, { seed = 1, keep = 1, scale = 1, face 
   })
   const g = build(leaf.p, leaf.n, leaf.u, leaf.c); g.userData.shootIndex = index; return g
 }
+
+/**
+ * Lets the leaves of `growPalmateLeaves` flutter: their stalks hold still, the tips lift and turn in gusts that run through the
+ * crown. Patches a built-in material for `WebGLRenderer`, alone or instanced, and keeps an `onBeforeCompile` it already has.
+ * `strength` is 0 for calm and 1 for a fresh breeze, `lift` the way of a tip in metres. Call `update(seconds, strength)` per frame.
+ */
+export function createPalmateWind(material, { strength = 0.5, lift = 0.045, direction = [1, 0] } = {}) {
+  if (!material?.isMaterial) throw new TypeError('material must be a material')
+  need(strength >= 0 && strength <= 2, 'strength must be from 0 to 2'); need(lift >= 0 && lift <= 0.5, 'lift must be from 0 to 0.5')
+  const l = Math.hypot(...direction); need(l > 0, 'direction must not be zero')
+  const uniforms = { uPalmTime: { value: 0 }, uPalmWind: { value: new THREE.Vector4(direction[0] / l, direction[1] / l, strength, lift) } }, before = material.onBeforeCompile, key = material.customProgramCacheKey
+  material.onBeforeCompile = function (shader, renderer) {
+    before?.call(this, shader, renderer); Object.assign(shader.uniforms, uniforms)
+    shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nuniform float uPalmTime; uniform vec4 uPalmWind;').replace('#include <begin_vertex>', `#include <begin_vertex>
+    { vec3 palmAt = position;
+      #ifdef USE_INSTANCING
+      palmAt = (instanceMatrix * vec4(position, 1.)).xyz;
+      #endif
+      float palmTip = smoothstep(${HUB}, 1., uv.y), palmRun = dot(palmAt.xz, uPalmWind.xy), palmGust = .35 + .65 * smoothstep(-.3, 1., sin(uPalmTime * .8 - palmRun * .45) + .5 * sin(uPalmTime * 1.7 - palmRun * .9 + palmAt.y * .6)),
+        palmPhase = dot(palmAt, vec3(2.3, 1.9, 2.7)), palmTurn = sin(uPalmTime * 5.3 + palmPhase) + .5 * sin(uPalmTime * 8.9 + palmPhase * 1.7);
+      transformed += (normal * palmTurn + vec3(uPalmWind.x, .25, uPalmWind.y) * .6) * palmTip * palmGust * uPalmWind.z * uPalmWind.w; }`)
+  }
+  material.customProgramCacheKey = function () { return (key ? key.call(this) : '') + '/palmate-wind' }
+  material.needsUpdate = true
+  return { uniforms, update(seconds, force) { uniforms.uPalmTime.value = seconds; if (force !== undefined) uniforms.uPalmWind.value.z = force } }
+}
