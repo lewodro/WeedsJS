@@ -2,9 +2,10 @@ import * as THREE from 'three'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js'
 import {growShrub} from '../src/shrubs.js'
+import {growSwordPlant} from '../src/swords.js'
 import {plantTrees} from '../src/trees.js'
 
-// A walk between flowering shrubs, heath at its edge. `?set=south` shows the Mediterranean ones, `?view=near` is a close look, `?detail=mid` or `low` for the lighter levels.
+// A walk between flowering shrubs, heath at its edge. `?set=south` shows the Mediterranean ones, `?view=near` is a close look, `?view=swords` plants with sword-shaped leaves, `?detail=mid` or `low` for the lighter levels.
 const query=new URLSearchParams(location.search),near=query.get('view')==='near',detail=query.get('detail')??'full'
 const scene=new THREE.Scene(),renderer=new THREE.WebGLRenderer({antialias:true})
 scene.background=new THREE.Color(0xc3d2dc);scene.fog=new THREE.Fog(0xc3d2dc,25,90)
@@ -27,6 +28,11 @@ if(query.get('view')==='garden'){ // peony, China rose, hydrangea and camellia i
   scene.children.filter(o=>o.isGroup).forEach(o=>scene.remove(o))
   const kinds=[['treePeony'],['chinaRose'],['hydrangea'],['camellia'],['treePeony',0xf3e6ea],['chinaRose',0x9c1734],['hydrangea',0x9fb0dc],['camellia',0xf4eee6]].map(([f,bloomColour],i)=>growShrub(f,{seed:i+1,bloomColour,detail}))
   scene.add(plantTrees(kinds,kinds.map((_,i)=>({tree:i,at:[-2.8+(i%4)*1.85,0,i<4?0:-2.1]})),materials));camera.position.set(0,1.75,5.8);controls.target.set(0,.8,-.6)
+}
+if(query.get('view')==='swords'){ // dracaena upright and leaning, cabbage tree, yucca, agave
+  scene.children.filter(o=>o.isGroup).forEach(o=>scene.remove(o))
+  const kinds=[['dracaena',{lean:.1}],['dracaena',{lean:.9,seed:4}],['cabbageTree',{seed:2}],['yucca'],['agave']].map(([f,o])=>growSwordPlant(f,{detail,...o}))
+  scene.add(plantTrees(kinds,kinds.map((_,i)=>({tree:i,at:[[-2.7,0,0],[-1.6,0,.2],[.4,0,-1],[1.4,0,.9],[2.5,0,-.4]][i]})),materials));camera.position.set(0,1.7,7.2);controls.target.set(0,1.25,-.6)
 }
 controls.update()
 const draw=()=>renderer.render(scene,camera),fit=()=>{renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();draw()}

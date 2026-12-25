@@ -30,6 +30,7 @@
     "./palmate": "./src/palmate.js",
     "./close": "./src/close.js",
     "./shrubs": "./src/shrubs.js",
+    "./swords": "./src/swords.js",
     "./turf": "./src/turf.js",
     "./rows": "./src/rows.js",
     "./grove": "./src/grove.js",
