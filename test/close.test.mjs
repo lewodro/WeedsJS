@@ -39,3 +39,29 @@ test('garden plants take the leaf map that belongs to them', () => {
   assert.equal(a.uniforms.weedMap.value, b.uniforms.weedMap.value); assert.match(a.fragmentShader, /texture2D\(weedMap/)
   assert.notEqual(cabbage.customProgramCacheKey(), carrot.customProgramCacheKey()); assert.throws(() => closePlant(new THREE.MeshStandardMaterial(), 'stone'))
 })
+test('close detail is added to a material only once', () => {
+  const s = () => ({ vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader, uniforms: {} })
+  let calls = 0
+  const leaf = new THREE.MeshStandardMaterial()
+  leaf.onBeforeCompile = () => calls++
+  leaf.customProgramCacheKey = () => 'mine'
+  assert.equal(closeLeaves(leaf), leaf)
+  const key = leaf.customProgramCacheKey(), a = s()
+  leaf.onBeforeCompile(a); assert.equal(calls, 1)
+  assert.equal(closeLeaves(leaf), leaf); assert.equal(leaf.customProgramCacheKey(), key)
+  const b = s(); leaf.onBeforeCompile(b); assert.equal(calls, 2)
+  for (const sh of [a, b]) {
+    assert.equal(sh.vertexShader.match(/varying vec2 vWeed/g).length, 1)
+    assert.equal(sh.fragmentShader.match(/float weedH=0\./g).length, 1)
+  }
+  const bark = closeBark(new THREE.MeshStandardMaterial()), c = s(); closeBark(bark).onBeforeCompile(c)
+  assert.equal(c.fragmentShader.match(/float weedH=0\./g).length, 1)
+  assert.throws(() => closeBark(leaf), /already has leaf detail/)
+  assert.throws(() => closePlant(leaf, 'cabbage'), /already has leaf detail/)
+  const cabbage = closePlant(new THREE.MeshStandardMaterial(), 'cabbage'), d = s(); closePlant(cabbage, 'lettuce').onBeforeCompile(d)
+  assert.equal(d.vertexShader.match(/attribute float organ/g).length, 1); assert.equal(d.fragmentShader.match(/texture2D\(weedMap/g).length, 1)
+  assert.throws(() => closePlant(cabbage, 'carrot'), /already has garden leaf detail/)
+  assert.throws(() => closeLeaves(cabbage), /already has garden leaf detail/)
+  const none = new THREE.MeshStandardMaterial(); assert.equal(closePlant(none, 'yellowPondLily'), none); assert.equal(closeLeaves(none), none)
+  assert.throws(() => closeLeaves(null), TypeError)
+})

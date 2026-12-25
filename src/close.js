@@ -37,7 +37,17 @@ const BARK=`
     weedH=near*(-crack*.0042+fine*.0008+moss*.0006);
   }`
 
-function patch(material,body,key){
+const details=new WeakMap()
+function claim(material,tag,label){
+  if(!material?.isMaterial)throw new TypeError('material must be a material')
+  const have=details.get(material)
+  if(have?.tag===tag)return false
+  if(have)throw new RangeError('A material already has '+have.label+' detail')
+  details.set(material,{tag,label});return true
+}
+
+function patch(material,body,key,label){
+  if(!claim(material,key,label))return material
   const before=material.onBeforeCompile,name=material.customProgramCacheKey
   material.onBeforeCompile=(s,r)=>{
     before?.call(material,s,r)
@@ -50,10 +60,13 @@ function patch(material,body,key){
   return material
 }
 
-/** Adds veins, quilting, spots and dry tips to the leaf material of a level grown with `detail: 'close'`. Returns the material. */
-export const closeLeaves=material=>patch(material,LEAF,'leaf')
+/**
+ * Adds veins, quilting, spots and dry tips to the leaf material of a level grown with `detail: 'close'`. Returns the material.
+ * A material takes its detail once; calling it again leaves the material as it is.
+ */
+export const closeLeaves=material=>patch(material,LEAF,'leaf','leaf')
 /** Adds furrows, cork and lichen to the wood material of a level grown with `detail: 'close'`. Returns the material. */
-export const closeBark=material=>patch(material,BARK,'bark')
+export const closeBark=material=>patch(material,BARK,'bark','bark')
 
 const maps=new Map()
 function detailMap(name){
@@ -69,11 +82,13 @@ const GARDEN={
 }
 /**
  * The leaf detail of a plant from `weedsjs/geometry` on a material of the classic renderer: ribs, veins and puckered blades
- * of garden vegetables. Returns the material, unchanged for species whose map it does not know.
+ * of garden vegetables. Returns the material, unchanged for species whose map it does not know and for a material that
+ * already carries this detail.
  */
 export function closePlant(material,species){
   const {map}=createPlantGeometry(species,{lod:'far'}).userData.material
   if(!Object.hasOwn(GARDEN,map))return material
+  if(!claim(material,map,map==='gardenLeaf'?'garden leaf':'tissue'))return material
   const texture=detailMap(map),before=material.onBeforeCompile
   const name=material.customProgramCacheKey,own=name===Object.getPrototypeOf(material).customProgramCacheKey?'':name.call(material)
   material.onBeforeCompile=(s,r)=>{
