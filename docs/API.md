@@ -4,7 +4,7 @@
 
 [Plants](#individual-plant-geometry) · [Harvest](#harvest) · [Terrain](#terrain-and-fixed-roots) · [Woodland](#primeval-woodland) · [Stands](#distant-stands) · [Seasons](#seasonal-collection) · [Grass](#grass-settings) · [Crops](#crops) · [Vineyards](#vineyards) · [Staked vines](#staked-vines) · [Biomes](#biomes) · [Flower strips](#flower-strips-and-habitat-masks) · [Surface](#surface-and-lighting) · [Growth](#growth-and-mowing) · [Wind](#shared-weather) · [Contact](#plant-contact) · [Performance](#costs-and-limits)
 
-[Individual geometry](#individual-plant-geometry) · [Scientific names](#scientific-names) · [Typed arrays](#buffers-for-another-renderer) · [Raw templates](#original-template-attributes) · [Leaf coats](#leaf-coats) · [Mowing](#ground-cover-and-mowing) · [Ponds](#ponds-and-shallow-water) · [Formal gardens](#formal-gardens) · [Trees](#orchard-and-woodland-trees) · [Flowering shrubs](#flowering-shrubs) · [Turf for WebGL](#turf-for-the-classic-renderer) · [Groves for WebGL](#groves-for-the-classic-renderer) · [Wall plants](#wall-plants) · [Moss and lichens](#moss-and-lichens)
+[Individual geometry](#individual-plant-geometry) · [Scientific names](#scientific-names) · [Typed arrays](#buffers-for-another-renderer) · [Raw templates](#original-template-attributes) · [Leaf coats](#leaf-coats) · [Mowing](#ground-cover-and-mowing) · [Ponds](#ponds-and-shallow-water) · [Formal gardens](#formal-gardens) · [Trees](#orchard-and-woodland-trees) · [Flowering shrubs](#flowering-shrubs) · [Turf for WebGL](#turf-for-the-classic-renderer) · [Groves for WebGL](#groves-for-the-classic-renderer) · [Tree cards](#tree-cards) · [Wall plants](#wall-plants) · [Moss and lichens](#moss-and-lichens)
 
 ## Individual plant geometry
 
@@ -772,6 +772,27 @@ const changed = grove.update(camera, seconds, wind)
 - **Light** · `glow` sets how much sunlight passes through the leaves towards the viewer. The materials you pass in are cloned and stay unchanged.
 - **Shadows** · `update` returns how many trees changed their detail. A host with a still shadow map draws it again when that is more than zero.
 - **Limits** · Shadows do not follow the wind and details change without a fade.
+
+## Tree cards
+
+The subpath `weedsjs/cards` turns a grown tree into one card of two triangles for `WebGLRenderer`. It holds pictures from several sides with colour, direction and depth, so the sun, the sky and the fog of your scene light it like the tree itself. See the [example page](../lab/cards.js).
+
+```js
+import { createTreeCard } from 'weedsjs/cards'
+
+const tree = growTree('oak', { seed: 1 }), card = createTreeCard(renderer, tree, { views: 8, size: 512 })
+const wood = new THREE.InstancedMesh(card.geometry, card.material, places.length)
+// Or as the last level of a grove:
+const grove = createGrove([[{ tree, upTo: 60 }, { card, upTo: Infinity }]], places, { wood: bark, leaves })
+```
+
+- **Instances** · Turn, scale and `instanceColor` of each instance count. The card turns to the viewer in the shader; the picture follows the turn of the tree.
+- **Needles** · Pass the picture of the sprays as `map`, as from `createNeedleTexture`.
+- **Edges** · Set `card.material.alphaToCoverage` on a multisampled canvas or target.
+- **Settings** · `glow` lets sunlight through the leaves, `fill` thickens the crown in the distance, `cutoff` is the limit for `map`.
+- **Costs** · Two pictures of `views` times the width of the tree at `size` pixels height, up to six texture reads for each pixel. Three.js needs WebGL 2.
+- **Shadows** · Set `castShadow` and `customDepthMaterial = card.shadow` on the mesh. The card turns to a directional or spot light. A grove does this by itself.
+- **Limits** · Cards stay upright. Seen from steeply above they look flat, and they receive no shadow of other trees in a grove.
 
 ## Leaf coats
 

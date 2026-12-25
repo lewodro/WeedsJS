@@ -43,7 +43,8 @@ function moving(source,shared,glow){
 }
 
 /**
- * Plants `species`, each a list of levels `{tree, upTo}` sorted from near to far, at `places` as for `plantTrees`:
+ * Plants `species`, each a list of levels `{tree, upTo}` sorted from near to far, at `places` as for `plantTrees`.
+ * A level can hold `{card, upTo}` with a card from `weedsjs/cards`. A place is
  * `{at:[x,y,z], tree, turn, scale, tall, tone}`. Call `update(camera, seconds, wind)` once per picture.
  */
 export function createGrove(species,places,{wood,leaves,glow=.8,slack=.12}={}){
@@ -53,7 +54,7 @@ export function createGrove(species,places,{wood,leaves,glow=.8,slack=.12}={}){
   const group=new THREE.Group(),shared={uWind:{value:new THREE.Vector4(1,0,.4,0)},uGlow:{value:glow}},mats=[moving(wood,shared,null),moving(leaves,shared,glow)],o=new THREE.Object3D(),tone=new THREE.Color()
   group.name='grove'
   const rows=places.map(p=>{const k=p.scale??1;o.position.set(...p.at);o.rotation.set(0,p.turn??0,0);o.scale.set(k,k*(p.tall??1),k);o.updateMatrix();return{at:new THREE.Vector3(...p.at),kind:p.tree??0,size:Math.max(k,.01),tone:p.tone??1,matrix:o.matrix.clone(),level:-1}})
-  const sets=species.map((levels,kind)=>{const mine=rows.filter(r=>r.kind===kind);return{levels,mine,meshes:levels.map(l=>[l.tree.wood,l.tree.leaves].map((g,i)=>{const m=new THREE.InstancedMesh(g,mats[i],Math.max(1,mine.length));m.setColorAt(0,tone.setScalar(1));m.count=0;m.castShadow=m.receiveShadow=true;m.frustumCulled=false;group.add(m);return m}))}})
+  const sets=species.map((levels,kind)=>{const mine=rows.filter(r=>r.kind===kind);return{levels,mine,meshes:levels.map(l=>(l.card?[l.card.geometry]:[l.tree.wood,l.tree.leaves]).map((g,i)=>{const m=new THREE.InstancedMesh(g,l.card?.material??mats[i],Math.max(1,mine.length));m.setColorAt(0,tone.setScalar(1));m.count=0;m.castShadow=true;m.receiveShadow=!l.card;if(l.card)m.customDepthMaterial=l.card.shadow;m.frustumCulled=false;group.add(m);return m}))}})
   const eye=new THREE.Vector3(),last=new THREE.Vector3(1e9,0,0)
   let changed=0
   function sort(){
