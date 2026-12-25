@@ -37,13 +37,16 @@ export function createTurfWindow(sample,{size,cell}){
   return{texture,box,follow,bareAt,heightAt(x,z){const i=Math.round(x/cell),j=Math.round(z/cell);return ci===null||i<ci||j<cj||i>=ci+n||j>=cj+n?null:data[(mod(j,n)*n+mod(i,n))*4]}}
 }
 
-function tileGeometry({density,parts,tile},seed){
-  const r=stream(seed),count=Math.round(density*tile*tile),rows=parts,verts=rows*2+1,pos=new Float32Array(count*verts*3),blade=new Float32Array(count*verts*4),up=new Int8Array(count*verts*3),index=new Uint32Array(count*(rows*2-1)*3)
+// Rows of a blade by height. Corn keeps its rows for the ear, so that few of them still show its outline.
+const rowsAt=(rows,ear)=>Array.from({length:rows+1},(_,i)=>i===rows?1:!ear||!i?i/rows:rows<3?ear.from+(1-ear.from)*.35*i:i===rows-2?ear.from:i===rows-1?ear.from+(1-ear.from)*.5:ear.from*i/(rows-2))
+
+function tileGeometry({density,parts,tile},seed,ear){
+  const level=rowsAt(parts,ear),r=stream(seed),count=Math.round(density*tile*tile),rows=parts,verts=rows*2+1,pos=new Float32Array(count*verts*3),blade=new Float32Array(count*verts*4),up=new Int8Array(count*verts*3),index=new Uint32Array(count*(rows*2-1)*3)
   let q=0
   for(let b=0;b<count;b++){
     const x=r()*tile,z=r()*tile,side=[r(),r(),r()],first=b*verts
     for(let v=0;v<verts;v++){
-      const k=first+v,t=v===verts-1?1:(v>>1)/rows
+      const k=first+v,t=level[v===verts-1?rows:v>>1]
       pos.set([x,t,z],k*3);blade.set([v===verts-1?0:v&1?1:-1,...side],k*4);up[k*3+1]=127
     }
     for(let row=0;row<rows;row++){
@@ -65,15 +68,18 @@ const colourDefault=`vec3 turfColour(vec2 p,float dry){
  * Grass that follows the camera on WebGLRenderer.
  * `sample(x, z, out)` fills `out.y` (ground height), `out.grow` (blade length, 0 to 1), `out.cover` (share of blades that stand)
  * and `out.dry`, all but the height defaulting to a lush lawn. `colour` replaces the palette: GLSL with
- * `vec3 turfColour(vec2 p, float dry)` in linear colour, `uniforms` are the values it needs.
+ * `vec3 turfColour(vec2 p, float dry)` in linear colour, `uniforms` are the values it needs. `ear` turns the blades into standing
+ * corn: `{from, width, hue, nod}` with the start of the ear as a share of the height, its half width in metres and a factor on the colour.
  */
-export function createTurf({sample=()=>{},height=.42,width=.0052,rings=turfRings,windows=[{size:64,cell:.25},{size:208,cell:1}],colour=colourDefault,uniforms={},ceiling=60,seed=1}={}){
+export function createTurf({sample=()=>{},height=.42,width=.0052,rings=turfRings,windows=[{size:64,cell:.25},{size:208,cell:1}],colour=colourDefault,uniforms={},ceiling=60,seed=1,ear=null}={}){
   if(!(height>0)||!(width>0)||!rings.length||windows.length!==2)throw new RangeError('Turf needs a height, a width, rings and two windows')
+  if(ear&&!(ear.from>0&&ear.from<1&&ear.width>0))throw new RangeError('An ear needs a start between 0 and 1 and a width')
+  const E=ear&&{hue:[1.25,1.12,.85],nod:.5,...ear},f=v=>Number(v).toFixed(5)
   const group=new THREE.Group(),fields=windows.map(w=>createTurfWindow(sample,w)),shared={uNear:{value:fields[0].texture},uWide:{value:fields[1].texture},uNearBox:{value:fields[0].box},uWideBox:{value:fields[1].box},uTurf:{value:new THREE.Vector4(height,width,0,0)},uBreeze:{value:new THREE.Vector2(.5,.2)},uEye:{value:new THREE.Vector3()},...uniforms}
   group.name='turf'
   const sets=rings.map((ring,i)=>{
-    const material=new THREE.MeshStandardMaterial({roughness:.82,side:THREE.DoubleSide}),geometry=tileGeometry(ring,seed*31+i),inner=i?rings[i-1].reach:0
-    material.customProgramCacheKey=()=>'weedsjs-turf'+i+colour
+    const material=new THREE.MeshStandardMaterial({roughness:.82,side:THREE.DoubleSide}),geometry=tileGeometry(ring,seed*31+i,E),inner=i?rings[i-1].reach:0
+    material.customProgramCacheKey=()=>'weedsjs-turf'+i+(E?JSON.stringify(E):'')+colour
     material.onBeforeCompile=s=>{
       Object.assign(s.uniforms,shared)
       s.vertexShader=s.vertexShader.replace('#include <common>',`#include <common>
@@ -94,13 +100,17 @@ export function createTurf({sample=()=>{},height=.42,width=.0052,rings=turfRings
         float stand=step(rnd.y,field.z)*fade*step(.02,field.y),tall=uTurf.x*field.y*(.42+.58*rnd.z)*stand,turn=rnd.x*6.2832;
         vec2 along=vec2(cos(turn),sin(turn)),across=vec2(-along.y,along.x);
         float gust=sin(uTurf.w*1.7-dot(rootAt,normalize(uBreeze+1e-4))*.55)*.5+.5,flutter=sin(uTurf.w*4.3+rnd.z*17.+rootAt.x)*.18;
-        vec2 bend=along*(.18+.5*rnd.y)+uBreeze*(gust*.55+flutter);
+        vec2 bend=along*(.18+.5*rnd.y)${E?'*.3':''}+uBreeze*(gust*.55+flutter);
         vec3 objectNormal=normalize(vec3(-grade.x,1.,-grade.y)+.42*vec3(-along.x*(1.-t),0.,-along.y*(1.-t)));`)
         .replace('#include <begin_vertex>',`
-        float half_=uTurf.y*(.7+.6*rnd.y)*(1.+away*${inner?'.075':'.03'})*(1.-t*t*.85)*stand;
+        float half_=uTurf.y*(.7+.6*rnd.y)*(1.+away*${inner?'.075':'.03'})*(1.-t*t*.85)*stand;${E?`
+        // The ear: a spindle on the upper end of a stalk that thins out only a little.
+        float grain=smoothstep(${f(E.from-.02)},${f(E.from+(1-E.from)*.3)},t)*(1.-smoothstep(${f(E.from+(1-E.from)*.55)},1.,t)*.75);
+        half_=(uTurf.y*.42+${f(E.width)}*grain*(.75+.5*rnd.z))*(1.+away*${inner?'.05':'.02'})*stand;`:''}
         vec3 transformed=vec3(local.x,field.x-.01,local.y);
-        transformed.xz+=bend*tall*t*t*.8+across*blade.x*half_;transformed.y+=tall*(t-.22*t*t*length(bend));
-        vec3 hue=turfColour(rootAt,clamp(field.w,0.,1.));vBlade=hue*mix(.5,1.32,pow(t,.8))*(.8+.4*rnd.y);
+        transformed.xz+=bend*tall*t*t*.8+across*blade.x*half_;transformed.y+=tall*(t-.22*t*t*length(bend));${E?`
+        transformed.xz+=along*tall*${f(E.nod)}*(1.-${f(E.from)})*grain*t;transformed.y-=tall*${f(E.nod)}*.35*(1.-${f(E.from)})*grain*rnd.y;`:''}
+        vec3 hue=turfColour(rootAt,clamp(field.w,0.,1.));vBlade=hue*mix(.5,1.32,pow(t,.8))*(.8+.4*rnd.y);${E?`vBlade*=mix(vec3(1.),vec3(${E.hue.map(f).join(',')}),grain);`:''}
         vBlade=mix(vBlade,vBlade*vec3(1.35,1.15,.8),step(.86,rnd.x)*t);`)
       s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vBlade;').replace('#include <color_fragment>','diffuseColor.rgb*=vBlade;')
         .replace('#include <normal_fragment_begin>','vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;float faceDirection=1.;')

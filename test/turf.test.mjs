@@ -45,3 +45,8 @@ test('tiles without grass are skipped, those with a corner of it stay',()=>{
   })
   let grows=0;const later=createTurf({sample(x,z,o){o.cover=grows}});later.update(c);grows=1;later.refresh();later.update(c);assert.ok(later.rings[0].count>0)
 })
+test('corn keeps the rows of its ear in every ring',()=>{
+  const corn=createTurf({height:1.1,ear:{from:.88,width:.006}}),from=.88
+  corn.rings.forEach((m,i)=>{const y=new Set(Array.from(m.geometry.attributes.position.array).filter((v,k)=>k%3===1).map(v=>+v.toFixed(3)));assert.ok(y.has(0)&&y.has(1));if(turfRings[i].parts>1)assert.ok([...y].some(v=>v>=from&&v<1))})
+  assert.throws(()=>createTurf({ear:{from:1.2,width:.01}}),RangeError)
+})

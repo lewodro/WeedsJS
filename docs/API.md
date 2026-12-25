@@ -4,7 +4,7 @@
 
 [Plants](#individual-plant-geometry) · [Harvest](#harvest) · [Terrain](#terrain-and-fixed-roots) · [Woodland](#primeval-woodland) · [Stands](#distant-stands) · [Seasons](#seasonal-collection) · [Grass](#grass-settings) · [Crops](#crops) · [Vineyards](#vineyards) · [Staked vines](#staked-vines) · [Biomes](#biomes) · [Flower strips](#flower-strips-and-habitat-masks) · [Surface](#surface-and-lighting) · [Growth](#growth-and-mowing) · [Wind](#shared-weather) · [Contact](#plant-contact) · [Performance](#costs-and-limits)
 
-[Individual geometry](#individual-plant-geometry) · [Scientific names](#scientific-names) · [Typed arrays](#buffers-for-another-renderer) · [Raw templates](#original-template-attributes) · [Leaf coats](#leaf-coats) · [Mowing](#ground-cover-and-mowing) · [Ponds](#ponds-and-shallow-water) · [Formal gardens](#formal-gardens) · [Trees](#orchard-and-woodland-trees) · [Flowering shrubs](#flowering-shrubs) · [Turf for WebGL](#turf-for-the-classic-renderer) · [Groves for WebGL](#groves-for-the-classic-renderer) · [Tree cards](#tree-cards) · [Wall plants](#wall-plants) · [Moss and lichens](#moss-and-lichens)
+[Individual geometry](#individual-plant-geometry) · [Scientific names](#scientific-names) · [Typed arrays](#buffers-for-another-renderer) · [Raw templates](#original-template-attributes) · [Leaf coats](#leaf-coats) · [Mowing](#ground-cover-and-mowing) · [Ponds](#ponds-and-shallow-water) · [Formal gardens](#formal-gardens) · [Trees](#orchard-and-woodland-trees) · [Flowering shrubs](#flowering-shrubs) · [Turf for WebGL](#turf-for-the-classic-renderer) · [Row crops for WebGL](#row-crops-for-the-classic-renderer) · [Groves for WebGL](#groves-for-the-classic-renderer) · [Tree cards](#tree-cards) · [Wall plants](#wall-plants) · [Moss and lichens](#moss-and-lichens)
 
 ## Individual plant geometry
 
@@ -752,7 +752,37 @@ turf.update(camera, seconds, wind)
 - **Ground** · `sample` fills the ground height, the blade length `grow`, the share of standing blades `cover` and `dry`, each from 0 to 1. Results are kept in two textures that travel with the viewer, so only newly reached ground is sampled. Call `refresh()` after the ground has changed.
 - **Detail** · `rings` lists the reach, blades per square metre, parts per blade and tile size, nearest first. The default reaches 95 m. Blades grow wider with distance to keep the ground covered.
 - **Colour** · `colour` takes GLSL with `vec3 turfColour(vec2 p, float dry)` in linear colour and `uniforms` the values it needs. Use the function of your ground material, so that the last blades melt into the ground.
+- **Corn** · `ear: { from: 0.88, width: 0.006, hue, nod }` puts an ear on the upper end of every stalk. With `height: 1.2` the same rings stand as a field of rye or wheat. `hue` is a factor on the colour, `nod` bends the ears over.
 - **Limits** · Blades receive shadows but cast none, and the host's own depth or outline passes do not see the bending. The group stays at the world origin. Above `ceiling` metres over the ground the grass is hidden.
+
+## Row crops for the classic renderer
+
+The subpath `weedsjs/rows` plants cabbages, potatoes, beet or maize in drills on `WebGLRenderer`. The drills follow the viewer over any number of fields. See the [example page](../lab/rows.js).
+
+```js
+import { createRowCrops, rowLevels } from 'weedsjs/rows'
+
+const crops = createRowCrops({
+  crops: [
+    { levels: rowLevels('cabbage'), row: 0.6, step: 0.5 },
+    { levels: rowLevels('potato'), row: 0.7, step: 0.35 }
+  ],
+  turn: 0.4,
+  sample(x, z, out) {
+    out.crop = plan.fieldAt(x, z) // index into crops, -1 for none
+    out.y = terrain.height(x, z)
+    out.thin = 0.04
+  }
+})
+scene.add(crops.group)
+// Once per picture:
+crops.update(camera)
+```
+
+- **Places** · Every crop has one endless lattice, so walking away and back finds the same plants. `turn` is the angle of the drills, one for all or an array with one per crop. `loose` scatters the plants, `scale` is their range of size.
+- **Levels** · `rowLevels(species, { reach, variants, ...options })` takes every key of `plantCatalog` and the options of `createPlantGeometry`. `variants: [0, 1]` picks forms, for example to keep one colour in a bed. The default reach is 3, 7, 14 and 60 m, the last quarter thins out. Your own levels are `{ geometries, upTo }`.
+- **Cost** · Plants are sorted again after `stir` metres or a turn of 12 degrees. A view over nothing but cabbages draws about 5 million triangles, potatoes less than half of that. `cull: false` keeps the plants behind the camera, for mirrors or a second viewport.
+- **Limits** · The plants do not sway and cast no shadow unless you set `castShadow` on `meshes`.
 
 ## Groves for the classic renderer
 
