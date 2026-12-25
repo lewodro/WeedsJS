@@ -2,11 +2,13 @@ import * as THREE from 'three'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js'
 import {coniferForms,createNeedleTexture,growNeedleTree,growNeedleTufts} from '../src/conifers.js'
+import {createPalmateTexture,crownLight,growPalmateLeaves} from '../src/palmate.js'
 import {growConifer,growCypress,growPollard,growTree,plantTrees} from '../src/trees.js'
 
 // `?view=far` sets the light level for distant trees beside the middle one, near by and 120 m away.
 // `?view=conifers` shows the four needle trees, `&at=near` a bough of each, `&at=far` the lighter levels.
 // `?view=tufts` puts needle brushes on bare forked twigs.
+// `?view=palmate` puts hand-shaped leaves on a round crown in three levels of detail.
 // `?view=fruit` shows bearing trees and small citrus standards.
 // `?view=waterside` shows willow, alder and oak at every level of detail and a wood of horizon lumps behind.
 // `?view=pollard` shows pollards: full, mid, low and far in front, a bare one, and a row behind.
@@ -67,6 +69,15 @@ if(view==='tufts'){
   twig(new THREE.Vector3(0,0,0),new THREE.Vector3(.25,1,.1).normalize(),1.5,.035,0)
   const brushes=new THREE.Mesh(growNeedleTufts(shoots,{rise:.4}),new THREE.MeshStandardMaterial({vertexColors:true,color:new THREE.Color(2,2,2),map:createNeedleTexture('tuft',{size:256}),alphaTest:.4,roughness:.7,side:THREE.DoubleSide}));brushes.castShadow=brushes.receiveShadow=true
   scene.children.filter(o=>o.isMesh&&o!==ground||o.isGroup||o.isInstancedMesh).forEach(o=>o.visible=false);scene.add(twigs,brushes);camera.position.set(.6,2.2,3.9);controls.target.set(.3,1.75,0)
+}
+if(view==='palmate'){
+  // A round crown of loose shoots in three levels of detail, and single leaves next to the viewer.
+  scene.clear();scene.add(sun,new THREE.HemisphereLight(0xdfeaf5,0x8f9a62,2.3),ground)
+  const wild=n=>{const v=Math.sin(n*127.1)*43758.5453;return v-Math.floor(v)},up=new THREE.Vector3(0,1,0),shoots=Array.from({length:9000},(_,i)=>{const y=1-(i+.5)/9000*1.7,a=i*2.39996,q=Math.sqrt(1-y*y),d=new THREE.Vector3(Math.cos(a)*q,y,Math.sin(a)*q),r=(3.1+.5*Math.sin(d.x*7+1)*Math.sin(d.y*6)*Math.sin(d.z*7))*wild(i+1)**.25;return{position:d.clone().multiplyScalar(r).add(new THREE.Vector3(0,5,0)).toArray(),quaternion:new THREE.Quaternion().setFromUnitVectors(up,d.add(new THREE.Vector3(wild(i+.3)-.5,0,wild(i+.6)-.5)).normalize()).toArray(),size:[.36,.34]}})
+  const light=crownLight(shoots),mat=new THREE.MeshStandardMaterial({vertexColors:true,color:new THREE.Color(4,4,4),map:createPalmateTexture(),alphaTest:.42,roughness:.7,side:THREE.DoubleSide}),stem=new THREE.MeshStandardMaterial({color:0x5c5046,roughness:1})
+  for(const [k,o] of [{},{keep:.6,cells:1,scale:1.2},{keep:.2,cells:1,scale:2}].entries()){const m=new THREE.Mesh(growPalmateLeaves(shoots,{light,...o}),mat),t=new THREE.Mesh(new THREE.CylinderGeometry(.16,.24,4,12).translate(0,2,0),stem);m.position.x=t.position.x=-8+k*8;m.castShadow=m.receiveShadow=t.castShadow=true;scene.add(m,t)}
+  const show=new THREE.Mesh(growPalmateLeaves([0,1,2,3,4].map(i=>({position:[-1.2+i*.55,2.35+.1*(i%2),16.6],quaternion:[0,0,0,1],size:[.42,.4]})),{cells:4,shade:0,face:.1,seed:4}),mat);show.castShadow=true;scene.add(show)
+  camera.position.set(0,3,19);controls.target.set(0,4,0)
 }
 if(view==='fruit'){
   scene.clear();scene.add(sun,new THREE.HemisphereLight(0xdfeaf5,0x8f9a62,2.3),ground)

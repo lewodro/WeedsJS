@@ -711,6 +711,27 @@ scene.add(plantTrees([growNeedleTree('spruce', { seed: 3 })], [{ at: [0, 0, 0] }
 - **Brushes for other trees** · `growNeedleTufts(shoots, { seed, planes, keep, scale, rise, color })` puts a needle brush on every shoot of a crown that comes from elsewhere. A shoot is `{ position, quaternion, size: [width, length], color }` with +Y to its tip. Use `createNeedleTexture('tuft')` as `map`. `planes` are crossed cards, six points each, `keep` leaves out a share for the distance and `rise` turns the shoots up to the light. `userData.shootIndex` names the shoot of every card. See `?view=tufts` on the example page.
 - **Limits** · Conifers do not sway and carry no cones.
 
+## Hand-shaped leaves
+
+The subpath `weedsjs/palmate` puts hand-shaped leaves, as of a horse chestnut, on the shoots of a crown that comes from elsewhere. The leaf is a picture that is drawn in memory: broad leaflets around one point, with veins and a fine saw edge. It runs on the CPU and needs only Three.js. See the [example page](../lab/trees.js) with `?view=palmate`.
+
+```js
+import { createPalmateTexture, crownLight, growPalmateLeaves } from 'weedsjs/palmate'
+
+const material = new THREE.MeshStandardMaterial({
+  vertexColors: true, color: new THREE.Color(2, 2, 2), map: createPalmateTexture(), alphaTest: 0.42, side: THREE.DoubleSide
+})
+const light = crownLight(shoots)
+const near = new THREE.Mesh(growPalmateLeaves(shoots, { light }), material)
+const far = new THREE.Mesh(growPalmateLeaves(shoots, { light, keep: 0.3, scale: 1.6, cells: 1 }), material)
+```
+
+- **Shoots** · `{ position, quaternion, size: [width, length], color }` with +Y to the tip, the same form as for `growNeedleTufts`. `userData.shootIndex` names the shoot of every triangle.
+- **Picture** · `palmatePixels({ size, seed, leaflets, widest, breadth, teeth, cutoff })` returns the data without a texture. `leaflets` is 5, 7 or 9; the right half of the picture holds a leaf with two less. `widest` is the place of the greatest width along a leaflet. Smaller levels keep the coverage at `cutoff`.
+- **Leaves** · `face` turns them to the light, `droop` lets the leaflets hang, `cells` is the grid of one leaf: 1 has 2 triangles, 2 has 8 and 4 has 32. `keep` with the same `seed` always leaves a part of the same choice, so levels of detail share their leaves.
+- **Light in the crown** · `crownLight(shoots, { cell, reach, block })` returns for every shoot how much sky it sees and from where. Leaves shade each other by their area, so gaps between the boughs go dark. `shade` sets how strongly the leaves use it. Compute it once and pass it to every level as `light`.
+- **Limits** · The leaves do not sway. A picture of 512 pixels holds up from about a metre.
+
 ## Flowering shrubs
 
 The subpath `weedsjs/shrubs` grows garden shrubs, small flowering trees and heath. It returns `{ wood, leaves, nodes }` like `growTree`, so `plantTrees` places both. It runs on the CPU and needs only Three.js. See the [example page](../lab/shrubs.js).
