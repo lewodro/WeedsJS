@@ -4,7 +4,7 @@
 
 [Plants](#individual-plant-geometry) · [Harvest](#harvest) · [Terrain](#terrain-and-fixed-roots) · [Woodland](#primeval-woodland) · [Stands](#distant-stands) · [Seasons](#seasonal-collection) · [Grass](#grass-settings) · [Crops](#crops) · [Vineyards](#vineyards) · [Staked vines](#staked-vines) · [Biomes](#biomes) · [Flower strips](#flower-strips-and-habitat-masks) · [Surface](#surface-and-lighting) · [Growth](#growth-and-mowing) · [Wind](#shared-weather) · [Contact](#plant-contact) · [Performance](#costs-and-limits)
 
-[Individual geometry](#individual-plant-geometry) · [Scientific names](#scientific-names) · [Typed arrays](#buffers-for-another-renderer) · [Raw templates](#original-template-attributes) · [Leaf coats](#leaf-coats) · [Mowing](#ground-cover-and-mowing) · [Ponds](#ponds-and-shallow-water) · [Formal gardens](#formal-gardens) · [Trees](#orchard-and-woodland-trees) · [Flowering shrubs](#flowering-shrubs) · [Turf for WebGL](#turf-for-the-classic-renderer) · [Row crops for WebGL](#row-crops-for-the-classic-renderer) · [Groves for WebGL](#groves-for-the-classic-renderer) · [Tree cards](#tree-cards) · [Wall plants](#wall-plants) · [Moss and lichens](#moss-and-lichens)
+[Individual geometry](#individual-plant-geometry) · [Scientific names](#scientific-names) · [Typed arrays](#buffers-for-another-renderer) · [Raw templates](#original-template-attributes) · [Leaf coats](#leaf-coats) · [Mowing](#ground-cover-and-mowing) · [Ponds](#ponds-and-shallow-water) · [Formal gardens](#formal-gardens) · [Trees](#orchard-and-woodland-trees) · [Flowering shrubs](#flowering-shrubs) · [Sword-shaped leaves](#plants-with-sword-shaped-leaves) · [Turf for WebGL](#turf-for-the-classic-renderer) · [Row crops for WebGL](#row-crops-for-the-classic-renderer) · [Groves for WebGL](#groves-for-the-classic-renderer) · [Tree cards](#tree-cards) · [Wall plants](#wall-plants) · [Moss and lichens](#moss-and-lichens)
 
 ## Individual plant geometry
 
@@ -751,6 +751,22 @@ scene.add(plantTrees(set, [{ at: [0, 0, 0] }, { at: [3, 0, 1], tree: 1 }, { at: 
 - **Bloom** · `bloom` from 0 to 1 opens the flowers, `bloomColour` changes their colour. Flowers are balls of funnels, cups, open five-petalled blooms, double blooms with several rings of petals, hanging chains or bells along a shoot.
 - **Detail** · `full` has up to about 150,000 triangles and is meant for the few plants next to the viewer. Use `mid` from about 8 m and `low`, a few thousand triangles, from about 30 m. `far` keeps outline and colour with about 600 triangles, for shrubs by the hundred beyond 70 m.
 - **Limits** · Shrubs do not sway and have no fruit or autumn colour.
+
+## Plants with sword-shaped leaves
+
+The subpath `weedsjs/swords` grows dracaena, cabbage tree, yucca and agave for tubs, terraces and dry gardens. It returns `{ wood, leaves }` like `growTree`, so `plantTrees` places both. It runs on the CPU and needs only Three.js. See the [example page](../lab/shrubs.js) with `?view=swords`.
+
+```js
+import { growSwordPlant } from 'weedsjs/swords'
+import { plantTrees } from 'weedsjs/trees'
+
+scene.add(plantTrees([growSwordPlant('dracaena', { lean: 0.8 })], [{ at: [0, 0, 0] }], { wood, leaves }))
+```
+
+- **Forms** · `dracaena`, `cabbageTree`, `yucca` and `agave`. Pass an object with the fields of `swordForms.dracaena` for your own, or change single ones with `{ form: { stem: 0.9, heads: 3 } }`.
+- **Stem** · `lean` from 0 to 1 lets it grow aslant. `heads` and `fork` branch it, `stem: 0` sets the rosette on the ground.
+- **Detail** · `full` next to the viewer, `mid` from about 6 m, `low` from about 25 m. Blades grow wider as their number falls. The leaf material needs `vertexColors` and `side: DoubleSide`.
+- **Limits** · No flowers and no wind. The tub is the task of the host.
 
 ## Turf for the classic renderer
 
