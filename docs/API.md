@@ -708,6 +708,7 @@ scene.add(plantTrees([growNeedleTree('spruce', { seed: 3 })], [{ at: [0, 0, 0] }
 - **Forms** · `spruce`, `fir`, `larch` and `pine`, each with its own picture. Pass an object with the fields of `coniferForms.spruce` for your own, or change single ones with `{ form: { foot: 0.3 } }`. `height` and `spread` are metres.
 - **Detail** · `full` has 10,000 to 42,000 triangles, `mid` from about 14 m up to 8,000 and `low` from about 45 m 500 to 1,500. All three share the picture. `growConifer` remains the lightest choice for whole horizons and needs no texture.
 - **Picture** · `needlePixels(form, { size, seed, cutoff })` returns the same data without a texture. Smaller levels keep the coverage at `cutoff`, so distant trees do not thin out. Set `alphaTest` to the same value.
+- **Brushes for other trees** · `growNeedleTufts(shoots, { seed, planes, keep, scale, rise, color })` puts a needle brush on every shoot of a crown that comes from elsewhere. A shoot is `{ position, quaternion, size: [width, length], color }` with +Y to its tip. Use `createNeedleTexture('tuft')` as `map`. `planes` are crossed cards, six points each, `keep` leaves out a share for the distance and `rise` turns the shoots up to the light. `userData.shootIndex` names the shoot of every card. See `?view=tufts` on the example page.
 - **Limits** · Conifers do not sway and carry no cones.
 
 ## Flowering shrubs

@@ -18,13 +18,14 @@ const needleForms = {
   spruce: { twigs: 0.075, spread: 0.92, reach: 0.44, needle: 0.036, step: 0.0085, lean: 0.95 },
   fir: { twigs: 0.105, spread: 1.0, reach: 0.46, needle: 0.05, step: 0.0095, lean: 1.2 },
   larch: { twigs: 0.11, spread: 0.8, reach: 0.44, needle: 0.05, tuft: 0.034 },
-  pine: { twigs: 0.26, spread: 0.85, reach: 0.42, needle: 0.12, step: 0.015, lean: 0.72, from: 0.35 }
+  pine: { twigs: 0.26, spread: 0.85, reach: 0.42, needle: 0.12, step: 0.015, lean: 0.72, from: 0.35 },
+  tuft: { twigs: 0, needle: 0.44, step: 0.022, lean: 1.05, from: 0.45, width: 1.5, loose: 0.9, single: true }
 }
 const known = (form, set) => { if (!Object.hasOwn(set, form)) throw new RangeError('Unknown conifer form: ' + form) }
 
 /**
  * Picture of one spray as `{ data, mipmaps, width, height }`, RGBA in linear light. It grows from the middle of the lower edge.
- * Colours are factors for the vertex colours. Smaller levels keep the coverage of the needles at `cutoff`.
+ * Colours are factors for the vertex colours. `tuft` is the brush of a single pine shoot. Smaller levels keep the coverage of the needles at `cutoff`.
  */
 export function needlePixels(form = 'spruce', { size = 512, seed = 1, cutoff = 0.4 } = {}) {
   known(form, needleForms)
@@ -41,16 +42,16 @@ export function needlePixels(form = 'spruce', { size = 512, seed = 1, cutoff = 0
   }
   const wood = [1.5, 0.92, 0.72], shoot = (x, y, angle, length, girth, order) => {
     const sin = Math.sin(angle), cos = Math.cos(angle)
-    if (order < 1) for (let d = f.twigs * 0.8, s = 1; d < length * 0.94; d += f.twigs / 2, s = -s) shoot(x + sin * d, y + cos * d, angle + s * f.spread * r.range(0.86, 1.12), f.reach * (1 - d / length) ** 0.75 * r.range(0.8, 1.05) + 0.03, girth * 0.6, order + 1)
+    if (order < 1 && f.twigs) for (let d = f.twigs * 0.8, s = 1; d < length * 0.94; d += f.twigs / 2, s = -s) shoot(x + sin * d, y + cos * d, angle + s * f.spread * r.range(0.86, 1.12), f.reach * (1 - d / length) ** 0.75 * r.range(0.8, 1.05) + 0.03, girth * 0.6, order + 1)
     line(x, y, x + sin * length, y + cos * length, girth, girth * 0.5, wood)
     const needle = (d, s, lean, k = 1) => {
-      const a = angle + s * lean * r.range(0.85, 1.15), l = f.needle * r.range(0.8, 1.15) * k * Math.min(1, 0.45 + (length - d) * 9), px = x + sin * d, py = y + cos * d, g = r.range(0.72, 1.12) * (d > length * 0.72 ? 1.3 : 1)
-      line(px, py, px + Math.sin(a) * l, py + Math.cos(a) * l, 0.0026, 0.0012, [g * (d > length * 0.72 ? 1.12 : 1), g, g * 0.86])
+      const a = angle + s * lean * (f.loose ? r.range(1 - f.loose, 1 + f.loose * 0.6) : r.range(0.85, 1.15)), l = f.needle * r.range(0.8, 1.15) * k * Math.min(1, 0.45 + (length - d) * 9), px = x + sin * d, py = y + cos * d, g = r.range(0.72, 1.12) * (d > length * 0.72 ? 1.3 : 1)
+      line(px, py, px + Math.sin(a) * l, py + Math.cos(a) * l, 0.0026 * (f.width ?? 1), 0.0012 * (f.width ?? 1), [g * (d > length * 0.72 ? 1.12 : 1), g, g * 0.86])
     }
     if (f.tuft) for (let d = order ? 0.02 : 0.05; d <= length; d += f.tuft) { const n = 11; for (let i = 0; i < n; i++) needle(Math.min(d, length), 1, (i / n * 2 - 1) * 2.5, 0.85) }
     else for (let d = length * (f.from ?? 0); d <= length; d += f.step) for (const s of [-1, 1]) needle(d, s, f.lean * (1 - 0.55 * Math.max(0, d / length - 0.8) * 5 * 0.8))
   }
-  shoot(0.5, 0, 0, 0.93, 0.0052, 0)
+  shoot(0.5, 0, 0, f.single ? 0.7 : 0.93, f.single ? 0.011 : 0.0052, 0)
   const share = (a, k) => { let n = 0; for (const v of a) if (v * k > cutoff) n++; return n / a.length }, goal = share(alpha, 1)
   const pack = (a, c, k) => { const out = new Uint8Array(a.length * 4); for (let i = 0; i < a.length; i++) { for (let j = 0; j < 3; j++) out[i * 4 + j] = Math.min(255, c[i * 3 + j] * 127.5); out[i * 4 + 3] = Math.min(255, a[i] * k * 255) } return out }
   const mipmaps = [{ data: pack(alpha, rgb, 1), width: size, height: size }]
@@ -126,4 +127,38 @@ export function growNeedleTree(form = 'spruce', { seed = 1, height, spread, deta
   // leader
   for (let i = 0; i < 3; i++) { const a = i * 1.05; c.copy(tones[1]); spray(stem(0.965), V(0, 1, 0), V(Math.cos(a), 0, Math.sin(a)), H * 0.035 + 0.25, 0.2 * wide ** 0.5, 0, V(0, 1, 0), c, 0.9) }
   return { wood: build(wood.p, wood.n, wood.u, wood.c), leaves: build(leaf.p, leaf.n, leaf.u, leaf.c) }
+}
+
+/**
+ * Needle brushes for the shoots of any tree, for crowns that come from elsewhere. `shoots` is a list of
+ * `{ position: [x, y, z], quaternion: [x, y, z, w], size: [width, length], color }`: the base, +Y to the tip, metres, an optional `[r, g, b]`.
+ * `rise` turns the shoots up to the light. A brush is made of `planes` crossed cards around its shoot and takes `createNeedleTexture('tuft')`. `shootIndex` in `userData`
+ * names the shoot of every six points, so that a host can hand over its own attributes such as wind weights.
+ */
+export function growNeedleTufts(shoots, { seed = 1, planes = 3, keep = 1, scale = 1, rise = 0, color = 0x476341 } = {}) {
+  if (!Array.isArray(shoots)) throw new TypeError('shoots must be a list')
+  if (!Number.isInteger(planes) || planes < 1 || planes > 6) throw new RangeError('planes must be a whole number from 1 to 6')
+  if (!(keep > 0 && keep <= 1)) throw new RangeError('keep must be more than 0 and at most 1')
+  if (!(scale > 0) || !Number.isFinite(scale)) throw new RangeError('scale must be more than zero')
+  if (!(rise >= 0 && rise <= 1)) throw new RangeError('rise must be from 0 to 1')
+  const r = stream(seed * 6151 + 29), turnUp = new THREE.Quaternion(), aim = new THREE.Vector3(), leaf = { p: [], n: [], u: [], c: [] }, index = [], V = () => new THREE.Vector3(), o = V(), y = V(), x = V(), z = V(), side = V(), face = V(), n = V(), q = new THREE.Quaternion(), base = new THREE.Color(color)
+  shoots.forEach((shoot, i) => {
+    const pick = r(), turn = r() * Math.PI, tone = r.range(0.8, 1.2), warm = r.range(0.94, 1.08); if (pick >= keep) return
+    o.fromArray(shoot.position); q.fromArray(shoot.quaternion); y.set(0, 1, 0).applyQuaternion(q)
+    if (rise) { aim.set(r.range(-0.7, 0.7), 1, r.range(-0.7, 0.7)).normalize().lerp(y, 1 - rise * r.range(0.4, 1)).normalize(); q.premultiply(turnUp.setFromUnitVectors(y, aim)); y.copy(aim) }
+    x.set(1, 0, 0).applyQuaternion(q); z.set(0, 0, 1).applyQuaternion(q)
+    const [w, l] = shoot.size, width = w * scale, length = l * scale, c = shoot.color ?? [base.r, base.g, base.b]
+    for (let k = 0; k < planes; k++) {
+      const a = turn + k / planes * Math.PI; side.copy(x).multiplyScalar(Math.cos(a)).addScaledVector(z, Math.sin(a)); face.crossVectors(side, y)
+      for (const [u, v] of [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]]) {
+        const e = (u - 0.5) * width, g = tone * (0.62 + 0.38 * v)
+        leaf.p.push(o.x + side.x * e + y.x * v * length, o.y + side.y * e + y.y * v * length, o.z + side.z * e + y.z * v * length)
+        // rounded like the brush: outwards at the rims, forwards at the tip
+        n.copy(side).multiplyScalar((u - 0.5) * 1.3).addScaledVector(y, 0.25 + 0.4 * v).addScaledVector(face, 0.35); n.y += 0.35; n.normalize()
+        leaf.n.push(n.x, n.y, n.z); leaf.u.push(u, v); leaf.c.push(c[0] * g * warm, c[1] * g, c[2] * g * (2 - warm))
+      }
+      index.push(i)
+    }
+  })
+  const g = build(leaf.p, leaf.n, leaf.u, leaf.c); g.userData.shootIndex = index; return g
 }
