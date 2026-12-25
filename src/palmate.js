@@ -61,7 +61,7 @@ const sky = [[0, 1, 0]]; for (const [y, n] of [[0.72, 5], [0.3, 7], [-0.25, 5]])
  * by their real area, so that gaps between the boughs go dark by themselves. Returns `[{ open, toward: [x, y, z] }]`.
  */
 export function crownLight(shoots, { cell = 0.55, reach = 5, block = 0.5 } = {}) {
-  need(cell > 0 && reach > cell && block >= 0, 'cell, reach and block must be positive, reach more than one cell')
+  need(Number.isFinite(cell) && cell > 0 && Number.isFinite(reach) && reach > cell && Number.isFinite(block) && block >= 0, 'cell, reach and block must be finite, reach more than one cell')
   const cells = new Map(), key = (x, y, z) => ((Math.round(x / cell) + 512) * 1024 + Math.round(y / cell) + 512) * 1024 + Math.round(z / cell) + 512
   for (const { position: [x, y, z], size: [w, l] } of shoots) { const k = key(x, y, z); cells.set(k, (cells.get(k) ?? 0) + w * l * 0.55 / cell ** 3) }
   const seen = new Map(), steps = Math.floor(reach / cell)

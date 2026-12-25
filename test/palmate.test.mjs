@@ -30,6 +30,7 @@ test('bad amounts are refused',()=>{
   for(const o of [{size:100},{leaflets:6},{widest:1},{breadth:0},{teeth:1}])assert.throws(()=>palmatePixels(o),RangeError)
   for(const o of [{keep:0},{scale:-1},{face:2},{droop:-1},{cells:3},{light:[]}])assert.throws(()=>growPalmateLeaves(shoots,o),RangeError)
   assert.throws(()=>growPalmateLeaves({}),TypeError);assert.throws(()=>crownLight(shoots,{cell:0}),RangeError)
+  for(const o of [{cell:Infinity},{reach:Infinity},{block:Infinity},{block:NaN}])assert.throws(()=>crownLight(shoots.slice(0,2),o),RangeError,JSON.stringify(o))
 })
 test('the wind moves the tips and keeps what the material had',()=>{
   const m=new THREE.MeshStandardMaterial();let seen=0;m.onBeforeCompile=s=>{seen++;s.uniforms.mine={value:1}}
