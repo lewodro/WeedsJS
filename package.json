@@ -28,6 +28,7 @@
     "./trees": "./src/trees.js",
     "./conifers": "./src/conifers.js",
     "./palmate": "./src/palmate.js",
+    "./close": "./src/close.js",
     "./shrubs": "./src/shrubs.js",
     "./turf": "./src/turf.js",
     "./rows": "./src/rows.js",

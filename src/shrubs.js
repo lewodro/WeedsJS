@@ -1,6 +1,6 @@
 // Flowering shrubs, small flowering trees and heath. CPU only: no renderer, shader or DOM. Metres, y up, stem base at the origin.
 import * as THREE from 'three'
-import { build, limbs, skeleton, stream } from './branching.js'
+import { build, closeBlade, limbs, skeleton, stream } from './branching.js'
 
 const bush = { trunk: 0.15, step: 0.15, reach: 0.8, kill: 0.26, crook: 0.4, bark: 0x6a5a48, tip: 0.005, stems: 5 }
 /**
@@ -29,10 +29,20 @@ export const shrubForms = {
 }
 
 /** Collects triangles in linear vertex colours; faces turn towards their shading normal. */
-function sheet() {
+function sheet(close = false) {
   const pos = [], nor = [], uv = [], col = [], u = new THREE.Vector3(), v = new THREE.Vector3()
-  const put = (p, n, c, k) => { pos.push(p.x, p.y, p.z); nor.push(n.x, n.y, n.z); uv.push(p.x, p.y); col.push(c.r * k, c.g * k, c.b * k) }
+  const put = (p, n, c, k) => { pos.push(p.x, p.y, p.z); nor.push(n.x, n.y, n.z); uv.push(p.x, close ? -1 : p.y); col.push(c.r * k, c.g * k, c.b * k) }
+  let id = 0
   return {
+    close,
+    // One blade with its true outline. `P(across, along)` gives the place in space.
+    blade(P, X, dir, n, c, k) {
+      const e = id++, m = new THREE.Vector3(), first = pos.length
+      for (const [x, t] of closeBlade) { const p = P(x, t); m.copy(n).addScaledVector(X, -0.3 * x).addScaledVector(dir, 0.35 * (t - 0.35)).normalize(); put(p, m, c, k * (0.86 + 0.14 * Math.min(1, t * 3))); uv[uv.length - 2] = e % 64 + 0.5 + 0.48 * x; uv[uv.length - 1] = t }
+      // The front of the outline follows the shading normal.
+      const q = i => new THREE.Vector3(pos[first + i * 3], pos[first + i * 3 + 1], pos[first + i * 3 + 2]), a = q(3), flip = q(4).sub(a).cross(q(5).sub(a)).dot(n) < 0
+      if (flip) for (let i = first / 3; i < pos.length / 3; i += 3) for (const [list, w] of [[pos, 3], [nor, 3], [uv, 2], [col, 3]]) for (let j = 0; j < w; j++) { const s = list[(i + 1) * w + j]; list[(i + 1) * w + j] = list[(i + 2) * w + j]; list[(i + 2) * w + j] = s }
+    },
     tri(a, b, c, n, ca, cb = ca, cc = cb, ka = 1, kb = ka, kc = kb) {
       const flip = u.subVectors(b, a).cross(v.subVectors(c, a)).dot(n) < 0
       put(a, n, ca, ka); if (flip) { put(c, n, cc, kc); put(b, n, cb, kb) } else { put(b, n, cb, kb); put(c, n, cc, kc) }
@@ -50,6 +60,19 @@ const at = (o, X, x, Y, y, Z, z) => new THREE.Vector3(o.x + X.x * x + Y.x * y + 
 /** Petals round an axis: `open` 1 lies flat, 0 closes to a tube; `round` ones have broad tips. */
 function bloom(S, o, axis, { size, petals, open, width, colour, eye, n, turn, step = 1, k = 1, round = false }) {
   const { X, Y, Z } = frame(axis, turn), centre = at(o, X, 0, Y, size * (1 - open) * 0.1, Z, 0), w = width * Math.PI / petals
+  if (S.close) {
+    // Rounded petals: narrow at the claw, broad and slightly notched at the rim, bowed outwards.
+    const rows = [[0.03, 0.7], [0.4, 0.86], [0.72, 1], [0.93, 0.8], [1, 0.42]], reach = 0.45 + 0.6 * open, lift = 1 - open
+    for (let i = 0; i < petals; i++) {
+      const a = i / petals * Math.PI * 2, P = ([t, b], s) => { const e = a + s * b * Math.min(w * 1.06, 1.15) * (1 - 0.25 * t), d = reach * t * (s ? 1 : t === 1 ? 0.97 : 1); return at(o, X, Math.cos(e) * size * d, Y, size * (lift * (0.3 + 0.76 * t) * Math.min(1, t * 3) + 0.16 * t * (1 - t) + 0.05 * Math.abs(s) * t + (i % 2) * 0.03), Z, Math.sin(e) * size * d) }
+      const tone = t => eye.clone().lerp(colour, Math.min(1, t * 2.4)), light = t => k * (0.93 + 0.13 * t)
+      for (let j = 1; j < rows.length; j++) for (const s of [-1, 1]) {
+        const p = rows[j - 1], q = rows[j], cp = tone(p[0]), cq = tone(q[0]), e = s < 0 ? 0.8 : 0.9
+        S.tri(P(p, 0), P(p, s), P(q, s), n, cp, cp, cq, light(p[0]), light(p[0]) * e, light(q[0]) * e); S.tri(P(p, 0), P(q, s), P(q, 0), n, cp, cq, cq, light(p[0]), light(q[0]) * e, light(q[0]))
+      }
+    }
+    return
+  }
   for (let i = 0; i < petals; i += step) {
     const a = i / petals * Math.PI * 2, P = (da, d, h) => at(o, X, Math.cos(a + da) * size * d, Y, size * h, Z, Math.sin(a + da) * size * d), rise = 1 - open
     const l = P(-w, 0.62 * (0.35 + 0.65 * open), rise * 0.75 + 0.12), q = P(w, 0.62 * (0.35 + 0.65 * open), rise * 0.75 + 0.12), tip = P(0, 0.45 + 0.6 * open, rise + 0.06)
@@ -60,6 +83,7 @@ function bloom(S, o, axis, { size, petals, open, width, colour, eye, n, turn, st
 
 function leaf(S, o, dir, up, l, w, droop, c, n, k, level) {
   const X = new THREE.Vector3().crossVectors(dir, up).normalize(), Z = new THREE.Vector3().crossVectors(X, dir).normalize(), P = (x, t) => at(o, X, x * w / 2, dir, l * t, Z, -droop * l * t * t + Math.abs(x) * w * 0.16)
+  if (S.close) return S.blade(P, X, dir, n, c, k)
   if (level) { const a = P(0, 0), b = P(-1, 0.5), d = P(1, 0.5), e = P(0, 1); S.tri(a, b, e, n, c, c, c, k * 0.8, k, k * 1.05); S.tri(a, d, e, n, c, c, c, k * 0.75, k * 0.9, k); return }
   const m = [P(0, 0), P(0, 0.4), P(0, 0.75), P(0, 1)]
   for (const s of [-1, 1]) {
@@ -80,11 +104,11 @@ function arch(nodes, { count, length, rise }, F, r) {
   }
 }
 
-function crowned(f, r, bloomAmount, level) {
+function crowned(f, r, bloomAmount, level, close) {
   const F = { ...f.frame }
   if (level) Object.assign(F, { points: Math.round(F.points * (level > 1 ? 0.42 : 0.65)), step: F.step * (level > 1 ? 1.6 : 1.25), reach: F.reach * (level > 1 ? 1.6 : 1.25), kill: F.kill * (level > 1 ? 1.5 : 1.2), tip: F.tip * (level > 1 ? 2.2 : 1.5) })
   const nodes = skeleton(F, r); if (f.whips) arch(nodes, f.whips, F, r)
-  const S = sheet(), greens = f.green.map(g => new THREE.Color(g)), colour = new THREE.Color(f.colour), eye = new THREE.Color(f.eye), middle = new THREE.Vector3(0, F.centre - F.crown[1] * 0.4, 0), up = new THREE.Vector3(0, 1, 0)
+  const S = sheet(close), greens = f.green.map(g => new THREE.Color(g)), colour = new THREE.Color(f.colour), eye = new THREE.Color(f.eye), middle = new THREE.Vector3(0, F.centre - F.crown[1] * 0.4, 0), up = new THREE.Vector3(0, 1, 0)
   const big = [1, 1.45, 2.5][level], whorl = [f.whorl, Math.ceil(f.whorl * 0.7), 4][level], out = new THREE.Vector3(), twig = new THREE.Vector3(), bark = new THREE.Color(f.frame.bark)
   for (const q of nodes) {
     if (q.parent < 0 || q.radius > F.tip * 2.4) continue
@@ -104,7 +128,7 @@ function crowned(f, r, bloomAmount, level) {
       flower(S, f, r, o.addScaledVector(Y, f.leaf[0] * 0.18), Y, out, colour, eye, level)
     }
   }
-  return { wood: limbs(nodes, F), leaves: S.geometry(), nodes: nodes.length }
+  return { wood: limbs(nodes, F, close), leaves: S.geometry(), nodes: nodes.length }
 }
 
 function flower(S, f, r, o, Y, out, colour, eye, level) {
@@ -136,13 +160,13 @@ function flower(S, f, r, o, Y, out, colour, eye, level) {
   const { X, Z } = frame(Y, r() * 6.28), ball = f.ball * r.range(0.85, 1.1)
   for (let i = 0; i < count; i++) {
     const h = 1 - (i + 0.5) / count * 1.25, s = Math.sqrt(Math.max(0, 1 - h * h)), a = i * 2.4, d = new THREE.Vector3().addScaledVector(Y, h).addScaledVector(X, Math.cos(a) * s).addScaledVector(Z, Math.sin(a) * s).normalize(), p = o.clone().addScaledVector(Y, ball * 0.4).addScaledVector(d, ball)
-    const n = d.clone().addScaledVector(out, 0.5).normalize(); bloom(S, p, d, { ...base, size: size * swell, open: f.open ?? 0.62, width: 1.2, n, turn: r() * 6, k: tone * (0.8 + 0.25 * Math.max(0, h)) })
+    const n = d.clone().addScaledVector(out, 0.5).normalize(); bloom(S, p, d, { ...base, size: size * swell * (S.close ? 1.18 : 1), open: f.open ?? 0.62, width: 1.2, n, turn: r() * 6, k: tone * (0.8 + 0.25 * Math.max(0, h)) * (S.close ? 0.84 + 0.3 * Math.abs(Math.sin(i * 5.1)) : 1) })
     if (f.stamens && !level) { const side = new THREE.Vector3().crossVectors(d, Y).normalize().multiplyScalar(0.0012), tip = p.clone().addScaledVector(d, size * 1.9); tip.y += size * 0.3; S.tri(p.clone().add(side), p.clone().sub(side), tip, n, eye, eye, colour) }
   }
 }
 
-function cushion(f, r, bloomAmount, level) {
-  const S = sheet(), W = sheet(), greens = f.green.map(g => new THREE.Color(g)), bark = new THREE.Color(f.bark), colour = new THREE.Color(f.colour), eye = new THREE.Color(f.eye)
+function cushion(f, r, bloomAmount, level, close) {
+  const S = sheet(close), W = sheet(close), greens = f.green.map(g => new THREE.Color(g)), bark = new THREE.Color(f.bark), colour = new THREE.Color(f.colour), eye = new THREE.Color(f.eye)
   const shoots = Math.round(f.shoots * [1, 0.6, 0.22][level]), rows = Math.round(f.rows * [1, 0.55, 0.3][level]), needle = f.needle * [1, 1.7, 3.6][level], swell = [1, 1.5, 3][level]
   for (let i = 0; i < shoots; i++) {
     const q = Math.sqrt((i + 0.5) / shoots), a = i * 2.39996 + r.range(-0.2, 0.2), lean = q * r.range(0.75, 1.05), dir = new THREE.Vector3(Math.cos(a) * lean * f.spread, f.height * (1 - 0.42 * q * q) * r.range(0.78, 1.12), Math.sin(a) * lean * f.spread), foot = new THREE.Vector3(Math.cos(a) * q * f.spread * 0.22, -0.02, Math.sin(a) * q * f.spread * 0.22)
@@ -180,15 +204,15 @@ function thin(geometry, count, grow, largest = false) {
 /**
  * Grows one flowering shrub. Returns `{ wood, leaves, nodes }` like `growTree`, so that `plantTrees` places both.
  * `form` is a key of `shrubForms` or an object with the same fields, `options.form` changes single fields. `bloom` from 0 to 1 opens the
- * flowers and `bloomColour` tints them. `detail` is `full`, `mid` from about 8 m , `low` from about 30 m or `far` for whole
+ * flowers and `bloomColour` tints them. `detail` is `full`, `close` for the last metres before the viewer (see `weedsjs/close`), `mid` from about 8 m , `low` from about 30 m or `far` for whole
  * landscapes: about 600 triangles with the same outline and colour.
  */
 export function growShrub(form = 'rhododendron', { seed = 1, bloom: amount = 1, bloomColour, form: changes, detail = 'full' } = {}) {
   if (typeof form === 'string' && !Object.hasOwn(shrubForms, form)) throw new RangeError('Unknown shrub form: ' + form)
   if (!(amount >= 0 && amount <= 1)) throw new RangeError('bloom must lie between zero and one')
-  const far = detail === 'far', level = far ? 2 : ['full', 'mid', 'low'].indexOf(detail); if (level < 0) throw new RangeError('Unknown shrub detail: ' + detail)
+  const far = detail === 'far', close = detail === 'close', level = far ? 2 : close ? 0 : ['full', 'mid', 'low'].indexOf(detail); if (level < 0) throw new RangeError('Unknown shrub detail: ' + detail)
   const f = { ...(typeof form === 'string' ? shrubForms[form] : form), ...changes }; if (bloomColour != null) f.colour = bloomColour
-  const shrub = (f.frame ? crowned : cushion)(f, stream(seed * 7411 + 29), amount, level)
+  const shrub = (f.frame ? crowned : cushion)(f, stream(seed * 7411 + 29), amount, level, close)
   if (!far) return shrub
   const light = { wood: thin(shrub.wood, 60, 1.5, true), leaves: thin(shrub.leaves, 560, 0.8), nodes: shrub.nodes }; shrub.wood.dispose(); shrub.leaves.dispose(); return light
 }
