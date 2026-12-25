@@ -1,11 +1,12 @@
 import * as THREE from 'three'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js'
-import {coniferForms,createNeedleTexture,growNeedleTree} from '../src/conifers.js'
+import {coniferForms,createNeedleTexture,growNeedleTree,growNeedleTufts} from '../src/conifers.js'
 import {growConifer,growCypress,growPollard,growTree,plantTrees} from '../src/trees.js'
 
 // `?view=far` sets the light level for distant trees beside the middle one, near by and 120 m away.
 // `?view=conifers` shows the four needle trees, `&at=near` a bough of each, `&at=far` the lighter levels.
+// `?view=tufts` puts needle brushes on bare forked twigs.
 // `?view=fruit` shows bearing trees and small citrus standards.
 // `?view=waterside` shows willow, alder and oak at every level of detail and a wood of horizon lumps behind.
 // `?view=pollard` shows pollards: full, mid, low and far in front, a bare one, and a row behind.
@@ -55,6 +56,17 @@ if(view==='conifers'){
     for(const [k,detail] of (at==='far'?['full','mid','low']:['full']).entries())scene.add(plantTrees([growNeedleTree(kind,{seed:i+2,detail})],[{at:[-15+i*10,0,-k*16]}],{wood:materials.wood,leaves:needles}))
   }
   if(at==='near'){camera.position.set(-10.5,2,5.4);controls.target.set(-14,3.2,0)}else if(at==='larch'){camera.position.set(9.5,3,5);controls.target.set(5,4.5,0)}else if(at==='pine'){camera.position.set(20,8,5);controls.target.set(15,11,0)}else{camera.position.set(0,at==='far'?16:8,at==='far'?54:42);controls.target.set(0,8.5,-6)}
+}
+if(view==='tufts'){
+  const shoots=[],up=new THREE.Vector3(0,1,0),twigs=new THREE.Group(),bark=new THREE.MeshStandardMaterial({color:0x6b5344,roughness:1}),wild=n=>{const v=Math.sin(n*127.1)*43758.5453;return v-Math.floor(v)}
+  let n=1
+  const twig=(from,dir,length,girth,order)=>{const q=new THREE.Quaternion().setFromUnitVectors(up,dir),m=new THREE.Mesh(new THREE.CylinderGeometry(girth*.5,girth,length,6).translate(0,length/2,0),bark);m.position.copy(from);m.quaternion.copy(q);m.castShadow=true;twigs.add(m)
+    const at=t=>from.clone().addScaledVector(dir,length*t),turn=()=>dir.clone().add(new THREE.Vector3(wild(n++)-.5,wild(n++)-.2,wild(n++)-.5).multiplyScalar(1.5)).normalize()
+    if(order<3)for(let i=0;i<5;i++)twig(at(.3+i*.17),turn(),length*.55,girth*.55,order+1)
+    if(order>1)for(let i=0;i<7;i++)shoots.push({position:at(.3+i*.11).toArray(),quaternion:new THREE.Quaternion().setFromUnitVectors(up,turn()).toArray(),size:[.26,.22]})}
+  twig(new THREE.Vector3(0,0,0),new THREE.Vector3(.25,1,.1).normalize(),1.5,.035,0)
+  const brushes=new THREE.Mesh(growNeedleTufts(shoots,{rise:.4}),new THREE.MeshStandardMaterial({vertexColors:true,color:new THREE.Color(2,2,2),map:createNeedleTexture('tuft',{size:256}),alphaTest:.4,roughness:.7,side:THREE.DoubleSide}));brushes.castShadow=brushes.receiveShadow=true
+  scene.children.filter(o=>o.isMesh&&o!==ground||o.isGroup||o.isInstancedMesh).forEach(o=>o.visible=false);scene.add(twigs,brushes);camera.position.set(.6,2.2,3.9);controls.target.set(.3,1.75,0)
 }
 if(view==='fruit'){
   scene.clear();scene.add(sun,new THREE.HemisphereLight(0xdfeaf5,0x8f9a62,2.3),ground)
