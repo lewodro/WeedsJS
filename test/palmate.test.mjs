@@ -38,3 +38,7 @@ test('the wind moves the tips and keeps what the material had',()=>{
   w.update(3,1);assert.equal(s.uniforms.uPalmTime.value,3);assert.equal(s.uniforms.uPalmWind.value.z,1)
   assert.throws(()=>createPalmateWind(m,{strength:9}),RangeError);assert.throws(()=>createPalmateWind({}),TypeError)
 })
+test('malformed wind directions are refused',()=>{
+  for(const direction of [[1],[1,0,0],[Infinity,0],[0,0],[NaN,1],['1',0],null,'x'])assert.throws(()=>createPalmateWind(new THREE.MeshStandardMaterial(),{direction}),RangeError,String(direction))
+  for(const o of [{strength:Infinity},{strength:NaN},{lift:-1},{lift:NaN}])assert.throws(()=>createPalmateWind(new THREE.MeshStandardMaterial(),o),RangeError)
+})

@@ -112,7 +112,8 @@ export function growPalmateLeaves(shoots, { seed = 1, keep = 1, scale = 1, face 
  */
 export function createPalmateWind(material, { strength = 0.5, lift = 0.045, direction = [1, 0] } = {}) {
   if (!material?.isMaterial) throw new TypeError('material must be a material')
-  need(strength >= 0 && strength <= 2, 'strength must be from 0 to 2'); need(lift >= 0 && lift <= 0.5, 'lift must be from 0 to 0.5')
+  need(Number.isFinite(strength) && strength >= 0 && strength <= 2, 'strength must be from 0 to 2'); need(Number.isFinite(lift) && lift >= 0 && lift <= 0.5, 'lift must be from 0 to 0.5')
+  need(Array.isArray(direction) && direction.length === 2 && direction.every(Number.isFinite), 'direction must be two finite numbers')
   const l = Math.hypot(...direction); need(l > 0, 'direction must not be zero')
   const uniforms = { uPalmTime: { value: 0 }, uPalmWind: { value: new THREE.Vector4(direction[0] / l, direction[1] / l, strength, lift) } }, before = material.onBeforeCompile, key = material.customProgramCacheKey
   material.onBeforeCompile = function (shader, renderer) {
