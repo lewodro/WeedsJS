@@ -769,6 +769,8 @@ const changed = grove.update(camera, seconds, wind)
 
 - **Places** · The same list as for `plantTrees`: `{ at, tree, turn, scale, tall, tone }`.
 - **Levels** · `growLevels(form, options, reach)` grows one tree in the details `full`, `mid`, `low` and `far`. The default reach is 20, 50 and 130 m. Distances count in tree sizes, so a tree at double scale keeps its detail twice as far. Your own levels are `{ tree, upTo }` with a last `upTo` of `Infinity`.
+- **View** · `cull: true` draws only the trees that the camera passed to `update` can see. Call `update` for every picture then, also when the camera only turns. Shadow maps still get every tree. Leave it off if other cameras draw the same grove, such as mirrors or a second viewport.
+- **Materials** · A level may carry its own `wood` and `leaves` next to `tree`, for example bark and cut-out leaves with a `map` and `alphaTest`. Leaf materials take no normal map, since leaves shade by the normals of the crown.
 - **Light** · `glow` sets how much sunlight passes through the leaves towards the viewer. The materials you pass in are cloned and stay unchanged.
 - **Shadows** · `update` returns how many trees changed their detail. A host with a still shadow map draws it again when that is more than zero.
 - **Limits** · Shadows do not follow the wind and details change without a fade.

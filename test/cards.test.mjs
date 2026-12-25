@@ -33,3 +33,7 @@ test('a grove takes a card as its last level',()=>{
   const cards=g.group.children.filter(m=>m.geometry===card.geometry);assert.equal(cards.length,1);assert.equal(cards[0].count,1);assert.equal(cards[0].customDepthMaterial,card.shadow);assert.equal(cards[0].material,card.material);assert.equal(g.levelOf(1),1)
 })
 test('bad input is refused',()=>{for(const o of [{views:0},{views:2.5},{size:8}])assert.throws(()=>createTreeCard(stage(),tree,o),RangeError)})
+test('culling hides cards behind the viewer and keeps their shadows',()=>{
+  const card=createTreeCard(stage(),tree),g=createGrove([[{card,upTo:Infinity}]],[{at:[0,0,-60]},{at:[0,0,60]}],{cull:true}),m=g.group.children[0];g.update(new PerspectiveCamera(50,1.5,.1,500))
+  assert.equal(m.count,1);m.onBeforeShadow();assert.equal(m.count,2);m.onAfterShadow();assert.equal(m.count,1);assert.equal(m.material,card.material);g.dispose()
+})
