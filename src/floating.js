@@ -1,11 +1,12 @@
 // Seats for plants that lie on water. Every plant leaves a height map of its real leaves, so neighbours touch at their rims at most.
 const RES=.008
+const shareOf=v=>Number.isFinite(v)&&v>=0&&v<=1,metres=v=>Number.isFinite(v)&&v>=0
 
 // Lowest and highest point of a shape over each cell of a small grid, in metres of the plant.
 const maps=new WeakMap()
 function relief(geometry){
   if(maps.has(geometry))return maps.get(geometry)
-  const p=geometry.attributes?.position,index=geometry.index
+  const p=geometry?.attributes?.position,index=geometry?.index
   if(!p)throw new TypeError('A floating plant needs a geometry')
   const cells=new Map(),mark=(x,y,z)=>{
     const i=Math.round(x/RES),j=Math.round(z/RES),key=(i+2048)*4096+j+2048,c=cells.get(key)
@@ -14,6 +15,7 @@ function relief(geometry){
   const n=index?index.count:p.count,at=i=>{const k=index?index.getX(i):i;return [p.getX(k),p.getY(k),p.getZ(k)]}
   for(let i=0;i<n;i+=3){
     const a=at(i),b=at(i+1),c=at(i+2),side=(u,v)=>Math.hypot(u[0]-v[0],u[2]-v[2]),s=Math.max(1,Math.ceil(Math.max(side(a,b),side(b,c),side(c,a))/RES*1.5))
+    if(!Number.isFinite(s))throw new RangeError('A floating plant needs finite positions')
     for(let u=0;u<=s;u++)for(let v=0;v<=s-u;v++){const w=s-u-v;mark((a[0]*u+b[0]*v+c[0]*w)/s,(a[1]*u+b[1]*v+c[1]*w)/s,(a[2]*u+b[2]*v+c[2]*w)/s)}
   }
   const out=[...cells.values()];maps.set(geometry,out);return out
@@ -25,7 +27,7 @@ function relief(geometry){
  * on those of its neighbours, or null where it would cover more than the share `overlap` of itself or need more than `lift` metres.
  */
 export function createFloating({overlap=.12,lift=.02,gap=.0015}={}){
-  if(!(overlap>=0&&overlap<=1&&lift>=0&&gap>=0))throw new RangeError('overlap is a share from 0 to 1, lift and gap are metres')
+  if(!shareOf(overlap)||!metres(lift)||!metres(gap))throw new RangeError('overlap is a share from 0 to 1, lift and gap are metres')
   const top=new Map(),key=(i,j)=>i*0x200000+j,near=(x,z)=>{
     // The four cells round a point, so that no gap of the turned grid slips through.
     const i=Math.floor(x/RES),j=Math.floor(z/RES);let y=-Infinity
@@ -33,9 +35,10 @@ export function createFloating({overlap=.12,lift=.02,gap=.0015}={}){
     return y
   }
   return {
-    add(geometry,place,limits={}){
-      const {at,turn=0,scale=1,tall=1}=place,most=limits.lift??lift,share=limits.overlap??overlap,c=Math.cos(turn)*scale,s=Math.sin(turn)*scale,h=scale*tall
-      if(!at?.every(Number.isFinite)||!(scale>0&&tall>0))throw new RangeError('A place needs a position and a positive size')
+    add(geometry,place={},limits={}){
+      const {at,turn=0,scale=1,tall=1}=place??{},most=limits?.lift??lift,share=limits?.overlap??overlap,c=Math.cos(turn)*scale,s=Math.sin(turn)*scale,h=scale*tall
+      if(!at||at.length!==3||!Array.from(at).every(Number.isFinite)||!Number.isFinite(turn)||!(Number.isFinite(scale)&&scale>0)||!(Number.isFinite(tall)&&tall>0))throw new RangeError('A place needs a position and a positive size')
+      if(!shareOf(share)||!metres(most))throw new RangeError('limits take overlap from 0 to 1 and lift in metres')
       const cells=[geometry].flat().flatMap(relief);let up=0,shared=0
       for(const [x,z,lo] of cells){
         const y=near(at[0]+x*c+z*s,at[2]-x*s+z*c)
