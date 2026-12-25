@@ -30,7 +30,8 @@
     "./shrubs": "./src/shrubs.js",
     "./turf": "./src/turf.js",
     "./grove": "./src/grove.js",
-    "./coat": "./src/coat.js"
+    "./coat": "./src/coat.js",
+    "./cards": "./src/cards.js"
   },
   "files": [
     "src",
