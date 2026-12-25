@@ -4,7 +4,7 @@
 
 [Plants](#individual-plant-geometry) · [Harvest](#harvest) · [Terrain](#terrain-and-fixed-roots) · [Woodland](#primeval-woodland) · [Stands](#distant-stands) · [Seasons](#seasonal-collection) · [Grass](#grass-settings) · [Crops](#crops) · [Vineyards](#vineyards) · [Staked vines](#staked-vines) · [Biomes](#biomes) · [Flower strips](#flower-strips-and-habitat-masks) · [Surface](#surface-and-lighting) · [Growth](#growth-and-mowing) · [Wind](#shared-weather) · [Contact](#plant-contact) · [Performance](#costs-and-limits)
 
-[Individual geometry](#individual-plant-geometry) · [Scientific names](#scientific-names) · [Typed arrays](#buffers-for-another-renderer) · [Raw templates](#original-template-attributes) · [Leaf coats](#leaf-coats) · [Mowing](#ground-cover-and-mowing) · [Ponds](#ponds-and-shallow-water) · [Formal gardens](#formal-gardens) · [Trees](#orchard-and-woodland-trees) · [Flowering shrubs](#flowering-shrubs) · [Sword-shaped leaves](#plants-with-sword-shaped-leaves) · [Turf for WebGL](#turf-for-the-classic-renderer) · [Row crops for WebGL](#row-crops-for-the-classic-renderer) · [Groves for WebGL](#groves-for-the-classic-renderer) · [Tree cards](#tree-cards) · [Wall plants](#wall-plants) · [Moss and lichens](#moss-and-lichens)
+[Individual geometry](#individual-plant-geometry) · [Scientific names](#scientific-names) · [Typed arrays](#buffers-for-another-renderer) · [Raw templates](#original-template-attributes) · [Leaf coats](#leaf-coats) · [Mowing](#ground-cover-and-mowing) · [Ponds](#ponds-and-shallow-water) · [Formal gardens](#formal-gardens) · [Trees](#orchard-and-woodland-trees) · [Flowering shrubs](#flowering-shrubs) · [Sword-shaped leaves](#plants-with-sword-shaped-leaves) · [Turf for WebGL](#turf-for-the-classic-renderer) · [Row crops for WebGL](#row-crops-for-the-classic-renderer) · [Groves for WebGL](#groves-for-the-classic-renderer) · [Floating plants](#seats-for-floating-plants) · [Tree cards](#tree-cards) · [Wall plants](#wall-plants) · [Moss and lichens](#moss-and-lichens)
 
 ## Individual plant geometry
 
@@ -844,6 +844,24 @@ const changed = grove.update(camera, seconds, wind)
 - **Light** · `glow` sets how much sunlight passes through the leaves towards the viewer. The materials you pass in are cloned and stay unchanged.
 - **Shadows** · `update` returns how many trees changed their detail. A host with a still shadow map draws it again when that is more than zero.
 - **Limits** · Shadows do not follow the wind and details change without a fade.
+
+## Seats for floating plants
+
+`createFloating` from `weedsjs/floating` keeps water lilies and duckweed from growing through each other when a host places them itself. It needs no renderer. See `?view=pond` on the [tree page](../lab/trees.js), scattered freely in front and seated behind.
+
+```js
+import { createFloating } from 'weedsjs/floating'
+
+const water = createFloating({ overlap: 0.12, lift: 0.02 })
+// The geometry of the plant, or all its details in a list, and a place as for createGrove:
+const place = water.add(lily, { at: [x, waterLevel, z], turn, scale })
+if (place) places.push(place)
+const weed = water.add(duckweed, { at: [x, waterLevel, z] }, { overlap: 0 })
+```
+
+- **Result** · `add` returns the place, raised by the few millimetres that lay its rims on those of its neighbours. It returns `null` where the plant would cover more than the share `overlap` of itself or need more than `lift` metres. Try more places than you need.
+- **Order** · Large pads first, small floats after them with `overlap: 0`. `covered(x, z)` tells whether something floats at a point.
+- **Limits** · Shapes are compared on cells of 8 mm. Plants must stand upright and keep their place.
 
 ## Tree cards
 

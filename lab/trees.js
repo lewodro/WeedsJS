@@ -5,6 +5,7 @@ import {coniferForms,createNeedleTexture,growNeedleTree,growNeedleTufts} from '.
 import {closeBark,closeLeaves,closePlant} from '../src/close.js'
 import {createPalmateTexture,createPalmateWind,crownLight,growPalmateLeaves} from '../src/palmate.js'
 import {createPlantGeometry} from '../src/geometry.js'
+import {createFloating} from '../src/floating.js'
 import {growShrub} from '../src/shrubs.js'
 import {growConifer,growCypress,growPollard,growTree,plantTrees} from '../src/trees.js'
 
@@ -14,6 +15,7 @@ import {growConifer,growCypress,growPollard,growTree,plantTrees} from '../src/tr
 // `?view=palmate` puts hand-shaped leaves on a round crown in three levels of detail, in a light wind. `&time=3` holds a moment.
 // `?view=close` compares `full` on the left with `close` on the right, `&at=leaf`, `&at=shrub` and `&at=bark` go near.
 // `?view=garden` shows vegetables from `weedsjs/geometry`, plain in front and with `closePlant` behind.
+// `?view=pond` shows water lilies and duckweed, scattered freely on the left and seated by `createFloating` on the right.
 // `?view=fruit` shows bearing trees and small citrus standards.
 // `?view=waterside` shows willow, alder and oak at every level of detail and a wood of horizon lumps behind.
 // `?view=pollard` shows pollards: full, mid, low and far in front, a bare one, and a row behind.
@@ -103,6 +105,20 @@ if(view==='garden'){
     const g=createPlantGeometry(k,{lod:'near',variant:row}),plain=matte({side:THREE.DoubleSide,roughness:.8}),m=new THREE.Mesh(g,row?closePlant(plain,k):plain);m.position.set(-1.35+i*.45,0,-row*.55);m.castShadow=m.receiveShadow=true;scene.add(m)
   }
   camera.position.set(0,1.5,2.2);controls.target.set(0,.1,-.25)
+}
+if(view==='pond'){
+  scene.clear();scene.add(sun,new THREE.HemisphereLight(0xdfeaf5,0x8f9a62,2.3),ground);ground.material.color.set(0x2c3a35);ground.material.roughness=.25
+  let seed=7;const r=()=>(seed=(seed*16807)%2147483647)/2147483647
+  const kinds=[['yellowPondLily',34,.35],['duckweed',160,.6]].map(([k,count,roughness])=>({k,count,shapes:[0,1,2].map(variant=>createPlantGeometry(k,{lod:'near',variant})),skin:closePlant(matte({side:THREE.DoubleSide,roughness}),k)}))
+  for(const side of [-1,1]){
+    const water=createFloating()
+    for(const {k,count,shapes,skin} of kinds)for(let i=0;i<count*(side<0?1:8);i++){
+      const a=r()*6.283,q=Math.sqrt(r())*.95,shape=shapes[i%3],wish={at:[side*1.05+Math.cos(a)*q,.004,Math.sin(a)*q],turn:r()*6.283,scale:.7+.45*r()},place=side<0?wish:water.add(shape,wish,k==='duckweed'?{overlap:0}:{})
+      if(!place)continue
+      const m=new THREE.Mesh(shape,skin);m.position.set(...place.at);m.rotation.y=place.turn;m.scale.setScalar(place.scale);m.castShadow=m.receiveShadow=true;scene.add(m)
+    }
+  }
+  camera.position.set(0,1.9,2.1);controls.target.set(0,0,.1)
 }
 if(view==='pollard'){
   scene.clear();scene.add(sun,new THREE.HemisphereLight(0xdfeaf5,0x8f9a62,2.3),ground)
