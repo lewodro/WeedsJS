@@ -1,6 +1,9 @@
 // What leaves and bark show from one to five metres away, added to standard materials of the classic renderer: veins, a quilted
 // blade, spots and dry tips, furrows, cork and lichen. Meant for trees and shrubs grown with `detail: 'close'`, whose texture
 // coordinates name the place on each blade. Everything fades with the size of a pixel, so nothing shimmers in the distance.
+import {DataTexture,LinearFilter,LinearMipmapLinearFilter,NoColorSpace,RGBAFormat} from 'three'
+import {createPlantGeometry,getPlantMap} from './geometry.js'
+
 const COMMON=`
   varying vec2 vWeed;
   float weedHash(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
@@ -51,3 +54,36 @@ function patch(material,body,key){
 export const closeLeaves=material=>patch(material,LEAF,'leaf')
 /** Adds furrows, cork and lichen to the wood material of a level grown with `detail: 'close'`. Returns the material. */
 export const closeBark=material=>patch(material,BARK,'bark')
+
+const maps=new Map()
+function detailMap(name){
+  if(!maps.has(name)){
+    const {data,width,height}=getPlantMap(name),t=new DataTexture(new Uint8Array(data),width,height,RGBAFormat)
+    t.colorSpace=NoColorSpace;t.minFilter=LinearMipmapLinearFilter;t.magFilter=LinearFilter;t.generateMipmaps=true;t.anisotropy=8;t.needsUpdate=true;maps.set(name,t)
+  }
+  return maps.get(name)
+}
+const GARDEN={
+  gardenLeaf:`float rib=q.r,vein=q.b,puff=q.g-.443;diffuseColor.rgb*=1.+puff*1.1;diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*1.35+vec3(.07,.085,.05),clamp(rib*.8+vein*.34,0.,1.));diffuseColor.rgb*=1.-.16*q.a;weedH=puff*.0045+rib*.0022-vein*.0016;`,
+  tissue:`float vein=q.g;diffuseColor.rgb*=.94+.3*vein;weedH=vein*.0009;`
+}
+/**
+ * The leaf detail of a plant from `weedsjs/geometry` on a material of the classic renderer: ribs, veins and puckered blades
+ * of garden vegetables. Returns the material, unchanged for species whose map it does not know.
+ */
+export function closePlant(material,species){
+  const {map}=createPlantGeometry(species,{lod:'far'}).userData.material
+  if(!Object.hasOwn(GARDEN,map))return material
+  const texture=detailMap(map),before=material.onBeforeCompile
+  const name=material.customProgramCacheKey,own=name===Object.getPrototypeOf(material).customProgramCacheKey?'':name.call(material)
+  material.onBeforeCompile=(s,r)=>{
+    before?.call(material,s,r);s.uniforms.weedMap={value:texture}
+    s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute float organ;varying vec2 vWeed;varying float vOrgan;').replace('#include <begin_vertex>','#include <begin_vertex>\nvWeed=uv;vOrgan=organ;')
+    // Head leaves of cabbages count as leaves, stems, bulbs and flowers do not.
+    s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying float vOrgan;uniform sampler2D weedMap;'+COMMON).replace('#include <color_fragment>',`#include <color_fragment>
+      float weedH=0.;vec4 q=texture2D(weedMap,vWeed);if(abs(vOrgan-1.)<.3${map==='gardenLeaf'?'||abs(vOrgan-2.)<.3':''}){${GARDEN[map]}}`)
+      .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\nnormal=weedBump(normal,dFdx(weedH),dFdy(weedH));')
+  }
+  material.customProgramCacheKey=()=>'weedsjs-garden-'+map+own
+  return material
+}
