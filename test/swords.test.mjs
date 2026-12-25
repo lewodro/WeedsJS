@@ -24,3 +24,10 @@ test('the same seed grows the same plant, nonsense is refused',()=>{
   assert.deepEqual(growSwordPlant('yucca',{seed:5}).leaves.attributes.position.array,growSwordPlant('yucca',{seed:5}).leaves.attributes.position.array)
   for(const f of [()=>growSwordPlant('palm'),()=>growSwordPlant('yucca',{detail:'far'}),()=>growSwordPlant('yucca',{lean:2}),()=>growSwordPlant('yucca',{form:{count:0}})])assert.throws(f,RangeError)
 })
+test('nonsense form fields are refused before they reach the mesh',()=>{
+  const bad=[{widest:1},{widest:NaN},{widest:-0.1},{leaf:[Infinity,1]},{leaf:[1]},{leaf:[0,1]},{leaf:undefined},{lift:[Infinity,0]},{lift:[NaN,0]},{lift:[0]},
+    {stem:Infinity},{stem:-1},{girth:Infinity},{girth:0},{fork:Infinity},{fork:2},{fork:-1},{sag:NaN},{fold:Infinity},{thick:-1},{thick:Infinity},
+    {dead:NaN},{dead:2},{heads:1.5},{heads:Infinity},{heads:0},{count:1.5},{count:Infinity},{green:[]},{green:NaN},{bark:NaN}]
+  for(const form of bad)assert.throws(()=>growSwordPlant('dracaena',{form}),RangeError,JSON.stringify(form))
+  for(const fork of [0,1])for(const g of Object.values(growSwordPlant('dracaena',{form:{heads:2,fork,dead:0,widest:0}})))for(const a of Object.values(g.attributes))assert.ok(a.array.every(Number.isFinite))
+})

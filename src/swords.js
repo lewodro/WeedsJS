@@ -16,7 +16,7 @@ export const swordForms = {
   agave: { stem: 0, girth: 0.09, heads: 1, fork: 0.5, leaf: [0.95, 0.17], count: 34, lift: [1.4, 0.15], sag: -0.12, fold: 0.3, widest: 0.34, thick: 0.022, dead: 0.03, green: [0x6f8a80, 0x7c968b, 0x5f7a70], bark: 0x8b8672 }
 }
 const levels = { full: [9, 1], mid: [5, 0.7], low: [2, 0.4] }
-const need = (ok, text) => { if (!ok) throw new RangeError(text) }
+const need = (ok, text) => { if (!ok) throw new RangeError(text) }, finite = Number.isFinite, pair = v => Array.isArray(v) && v.length === 2 && v.every(finite), shareOf = v => finite(v) && v >= 0 && v <= 1, colour = v => finite(v) || typeof v === 'string'
 
 /**
  * Grows one plant. Returns `{ wood, leaves }` like `growTree`, two geometries with vertex colours, so that `plantTrees` places
@@ -26,7 +26,10 @@ const need = (ok, text) => { if (!ok) throw new RangeError(text) }
 export function growSwordPlant(form = 'dracaena', { seed = 1, lean = 0.2, form: changes, detail = 'full' } = {}) {
   need(typeof form !== 'string' || Object.hasOwn(swordForms, form), 'Unknown sword plant: ' + form); need(Object.hasOwn(levels, detail), 'Unknown detail: ' + detail); need(lean >= 0 && lean <= 1, 'lean must be from 0 to 1')
   const f = { ...(typeof form === 'string' ? swordForms[form] : form), ...changes }, [parts, share] = levels[detail], r = stream(seed * 5743 + 19)
-  need(f.stem >= 0 && f.girth > 0 && f.heads >= 1 && f.count >= 1 && f.leaf[0] > 0 && f.leaf[1] > 0, 'A sword plant needs a girth, heads, leaves and their size')
+  need(finite(f.stem) && f.stem >= 0 && finite(f.girth) && f.girth > 0 && Number.isInteger(f.heads) && f.heads >= 1 && Number.isInteger(f.count) && f.count >= 1 && pair(f.leaf) && f.leaf[0] > 0 && f.leaf[1] > 0, 'A sword plant needs a girth, heads, leaves and their size')
+  need(pair(f.lift) && shareOf(f.fork) && finite(f.sag) && finite(f.fold), 'Lift and angles must be finite, fork a share from 0 to 1')
+  need(finite(f.widest) && f.widest >= 0 && f.widest < 1 && finite(f.thick) && f.thick >= 0 && shareOf(f.dead), 'Widest must be from 0 to less than 1, thick not negative and dead a share from 0 to 1')
+  need(Array.isArray(f.green) && f.green.length > 0 && f.green.every(colour) && colour(f.bark), 'Green and bark need colours')
   const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), wood = { p: [], n: [], u: [], c: [] }, leaf = { p: [], n: [], u: [], c: [] }
   const put = (g, p, n, u, v, c, k) => { g.p.push(p.x, p.y, p.z); g.n.push(n.x, n.y, n.z); g.u.push(u, v); g.c.push(c.r * k, c.g * k, c.b * k) }
   const bark = new THREE.Color(f.bark), dry = new THREE.Color(0x9b8158), greens = f.green.map(c => new THREE.Color(c))
