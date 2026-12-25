@@ -2,13 +2,16 @@ import * as THREE from 'three'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js'
 import {coniferForms,createNeedleTexture,growNeedleTree,growNeedleTufts} from '../src/conifers.js'
+import {closeBark,closeLeaves} from '../src/close.js'
 import {createPalmateTexture,createPalmateWind,crownLight,growPalmateLeaves} from '../src/palmate.js'
+import {growShrub} from '../src/shrubs.js'
 import {growConifer,growCypress,growPollard,growTree,plantTrees} from '../src/trees.js'
 
 // `?view=far` sets the light level for distant trees beside the middle one, near by and 120 m away.
 // `?view=conifers` shows the four needle trees, `&at=near` a bough of each, `&at=far` the lighter levels.
 // `?view=tufts` puts needle brushes on bare forked twigs.
 // `?view=palmate` puts hand-shaped leaves on a round crown in three levels of detail, in a light wind. `&time=3` holds a moment.
+// `?view=close` compares `full` on the left with `close` on the right, `&at=leaf`, `&at=shrub` and `&at=bark` go near.
 // `?view=fruit` shows bearing trees and small citrus standards.
 // `?view=waterside` shows willow, alder and oak at every level of detail and a wood of horizon lumps behind.
 // `?view=pollard` shows pollards: full, mid, low and far in front, a bare one, and a row behind.
@@ -85,6 +88,12 @@ if(view==='fruit'){
   const set=[growTree('citrus',{seed:1,fruit:.16}),growTree('citrus',{seed:2,fruit:.14,fruitColour:0xd8c23a}),growTree('citrus',{seed:3,fruit:.08,blossom:.25}),growTree('apple',{seed:1,fruit:.3}),growTree('pear',{seed:2,fruit:.3}),growTree('cherry',{seed:3,fruit:.35})]
   scene.add(plantTrees(set,[0,1,2].map(i=>({at:[-1.8+i*1.8,0,2],tree:i})).concat([3,4,5].map((t,i)=>({at:[-7+i*7,0,-6],tree:t}))),materials))
   camera.position.set(0,1.9,8.4);controls.target.set(0,1.75,0)
+}
+if(view==='close'){
+  const at=new URLSearchParams(location.search).get('at'),near={wood:closeBark(matte()),leaves:closeLeaves(matte({side:THREE.DoubleSide,roughness:.55}))}
+  scene.clear();scene.add(sun,new THREE.HemisphereLight(0xdfeaf5,0x8f9a62,2.3),ground)
+  for(const [i,detail] of ['full','close'].entries())scene.add(plantTrees([growTree('apple',{seed:1,fruit:.2,detail}),growShrub('wildRose',{seed:5,detail}),growShrub('hydrangea',{seed:6,detail})],[{at:[-3.4+i*6.8,0,-1]},{at:[-2.6+i*5.2,0,3],tree:1},{at:[-.8+i*1.6,0,4],tree:2}],i?near:materials))
+  const look={leaf:[[1.6,2.1,2.4],[2.6,2.3,.6]],shrub:[[.9,1.25,5.9],[1.2,.85,4]],bark:[[3.2,1.1,.6],[3.4,1,-1]]}[at]??[[0,2,9],[0,1.6,0]];camera.position.set(...look[0]);controls.target.set(...look[1])
 }
 if(view==='pollard'){
   scene.clear();scene.add(sun,new THREE.HemisphereLight(0xdfeaf5,0x8f9a62,2.3),ground)

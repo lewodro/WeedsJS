@@ -76,7 +76,33 @@ export function skeleton(f, r) {
   return nodes
 }
 
-export function limbs(nodes, f) {
+// Outline of an ovate blade as triangles of [across -1..1, along 0..1], for `detail: 'close'`.
+const ROWS = [0, 0.07, 0.24, 0.46, 0.7, 0.9, 1], wide = t => t ** 0.62 * (1 - t) ** 0.72 / 0.3956
+export const closeBlade = [-1, 1].flatMap(s => ROWS.slice(1).flatMap((t, i) => {
+  const a = [0, ROWS[i]], b = [s * wide(ROWS[i]), ROWS[i]], c = [s * wide(t), t], d = [0, t], q = i === 0 ? [a, c, d] : t === 1 ? [a, b, d] : [a, b, c, a, c, d]
+  return s > 0 ? q : q.reverse()
+}))
+
+/** The same limbs with bends in place of kinks: every piece follows the directions at its ends. */
+function bent(nodes, parts) {
+  const out = [{ ...nodes[0], along: 0 }], last = new Map([[0, 0]]), v = new THREE.Vector3()
+  nodes.forEach((n, i) => {
+    if (!i) return
+    if (n.parent < 0) { last.set(i, out.push({ ...n, along: 0 }) - 1); return }
+    const a = nodes[n.parent], l = a.p.distanceTo(n.p), k = n.radius > 0.012 ? parts : 2, from = a.radius > n.radius * 1.9 ? n.radius * 1.25 : a.radius, start = a.parent < 0 || a.radius > n.radius * 1.9 ? v.copy(n.p).sub(a.p).normalize().clone() : a.dir
+    let parent = last.get(n.parent); const along = out[parent].along
+    for (let j = 1; j <= k; j++) {
+      const t = j / k, t2 = t * t, t3 = t2 * t, p = a.p.clone().multiplyScalar(2 * t3 - 3 * t2 + 1).addScaledVector(start, (t3 - 2 * t2 + t) * l).addScaledVector(n.p, 3 * t2 - 2 * t3).addScaledVector(n.dir, (t3 - t2) * l)
+      const dir = a.p.clone().multiplyScalar(6 * t2 - 6 * t).addScaledVector(start, (3 * t2 - 4 * t + 1) * l).addScaledVector(n.p, 6 * t - 6 * t2).addScaledVector(n.dir, (3 * t2 - 2 * t) * l).normalize()
+      parent = out.push({ p, dir, parent, radius: from + (n.radius - from) * t, along: along + l * t, kids: [] }) - 1
+    }
+    last.set(i, parent)
+  })
+  return out
+}
+
+export function limbs(nodes, f, close = false) {
+  if (close) nodes = bent(nodes, 4)
   const pos = [], nor = [], uv = [], col = [], c = new THREE.Color(f.bark), flakes = f.flakes?.map(k => new THREE.Color(k)), bark = c.clone(), x = new THREE.Vector3(), z = new THREE.Vector3()
   const ringAt = (n, d, sides) => {
     x.set(1, 0, 0).addScaledVector(d, -d.x); if (x.lengthSq() < 0.05) x.set(0, 0, 1).addScaledVector(d, -d.z)
@@ -88,11 +114,12 @@ export function limbs(nodes, f) {
   }
   nodes.forEach(n => {
     if (n.parent < 0) return
-    const a = nodes[n.parent], sides = n.radius > 0.05 ? 10 : n.radius > 0.02 ? 6 : 4, thin = a.radius > n.radius * 1.9 ? { ...a, radius: n.radius * 1.25 } : a
+    const a = nodes[n.parent], sides = close ? n.radius > 0.05 ? 18 : n.radius > 0.015 ? 10 : 6 : n.radius > 0.05 ? 10 : n.radius > 0.02 ? 6 : 4, thin = a.radius > n.radius * 1.9 ? { ...a, radius: n.radius * 1.25 } : a
     const A = ringAt(thin, a.parent < 0 ? n.dir : a.dir, sides), B = ringAt(n, n.dir, sides)
     // Bark that peels in plates shows several colours side by side.
     const tone = i => { const h = Math.abs(Math.sin(Math.floor(i / 2 + n.p.y * 1.7) * 12.9898 + Math.floor(n.p.y * 2.3 + i * 0.37) * 78.233)) * 43758.5453 % 1; return h < 0.3 ? bark : flakes[Math.floor((h - 0.3) / 0.7001 * flakes.length)] }
     for (let i = 0; i < sides; i++) for (const [q, v] of [[A[i], 0], [A[i + 1], 0], [B[i + 1], 1], [A[i], 0], [B[i + 1], 1], [B[i], 1]]) {
+      if (close) { pos.push(...q.p.toArray()); nor.push(...q.o.toArray()); uv.push(q.u * Math.max(0.03, n.radius * 6.28), v ? n.along : a.along); if (flakes) c.copy(tone(i)); col.push(c.r, c.g, c.b); continue }
       if (flakes) c.copy(tone(i)); pos.push(...q.p.toArray()); nor.push(...q.o.toArray()); uv.push(q.u * Math.max(0.15, n.radius * 6), q.p.y * 1.0); const k = 0.85 + 0.15 * v; col.push(c.r * k, c.g * k, c.b * k)
     }
   })

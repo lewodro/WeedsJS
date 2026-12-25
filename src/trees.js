@@ -1,6 +1,6 @@
 // Trees with real branches and leaf blades. CPU only: no renderer, shader or DOM. Metres, y up, stem base at the origin.
 import * as THREE from 'three'
-import { build, limbs, skeleton, stream } from './branching.js'
+import { build, closeBlade, limbs, skeleton, stream } from './branching.js'
 
 /** Lengths in metres. `lobes` cuts the blades like those of plane or maple, `flakes` are the colours under peeling bark.
  * `points` and `step` set how fine the branches are, `clusters` how dense the leaves. */
@@ -20,17 +20,19 @@ export const treeForms = {
 }
 
 // Blades in tufts along the thin wood. Normals lean outwards, so the crown shades as a volume.
-function foliage(nodes, f, r, { density = 1, blossom = 0, blossomColour = 0xf4efe6 } = {}) {
+function foliage(nodes, f, r, { density = 1, blossom = 0, blossomColour = 0xf4efe6, close = false } = {}) {
   const pos = [], nor = [], uv = [], col = [], centre = new THREE.Vector3(0, f.centre - f.crown[1] * 0.25, 0), X = new THREE.Vector3(), Y = new THREE.Vector3(), Z = new THREE.Vector3(), out = new THREE.Vector3(), white = new THREE.Color(blossomColour), eye = white.clone().multiplyScalar(0.55)
   const greens = f.green.map(g => new THREE.Color(g)), [L, W] = f.leaf
-  const push = (o, x, y, z, c, n) => { pos.push(o.x + X.x * x + Y.x * y + Z.x * z, o.y + X.y * x + Y.y * y + Z.y * z, o.z + X.z * x + Y.z * y + Z.z * z); nor.push(n.x, n.y, n.z); uv.push(x, y); col.push(c.r, c.g, c.b) }
+  const push = (o, x, y, z, c, n) => { pos.push(o.x + X.x * x + Y.x * y + Z.x * z, o.y + X.y * x + Y.y * y + Z.y * z, o.z + X.z * x + Y.z * y + Z.z * z); nor.push(n.x, n.y, n.z); uv.push(x, close ? -1 : y); col.push(c.r, c.g, c.b) }
+  const m = new THREE.Vector3(), stem = new THREE.Color(), base = new THREE.Vector3()
+  let id = 0
   for (const n of nodes) {
     if (n.radius > f.tip * 2.6 || n.parent < 0) continue
     const a = nodes[n.parent], count = Math.round(f.clusters * density * (n.kids.length ? 0.8 : 1.5) * r.range(0.6, 1.3)), flower = r() < blossom
     for (let i = 0; i < count; i++) {
       const o = a.p.clone().lerp(n.p, r()), side = r() * 6.28
       Y.set(Math.cos(side), r.range(-0.55, 0.55), Math.sin(side)).addScaledVector(n.dir, 0.5).normalize()
-      o.addScaledVector(Y, r.range(0.01, 0.55) * f.step)
+      base.copy(o); o.addScaledVector(Y, r.range(0.01, 0.55) * f.step)
       X.set(r.range(-1, 1), r.range(-0.4, 0.4), r.range(-1, 1)).cross(Y).normalize(); Z.crossVectors(X, Y)
       if (Z.y < 0) { Z.negate(); X.negate() }
       out.copy(o).sub(centre).normalize()
@@ -47,6 +49,18 @@ function foliage(nodes, f, r, { density = 1, blossom = 0, blossomColour = 0xf4ef
         continue
       }
       const c = r.pick(greens).clone().multiplyScalar(k), l = L * r.range(0.7, 1.15), w = W * r.range(0.8, 1.1) / 2, cup = w * 0.45, d = c.clone().multiplyScalar(0.9)
+      if (close && !f.lobes) {
+        // The true outline: folded along the middle rib, bowed towards the tip, wavy at the rim, on a stalk that starts at the twig.
+        const e = id++, bow = l * (0.1 + 0.16 * Math.abs(Math.sin(e * 7.3))), wave = w * 0.13, sway = Math.sin(e * 3.7) * l * 0.07
+        for (const [x, t] of closeBlade) {
+          const bx = x * w + sway * t * t, by = t * l, bz = Math.abs(x) * cup * (1 - 0.35 * t) - bow * t * t + Math.sin(t * 13 + e + x * 2) * wave * x * x, k = 0.88 + 0.12 * Math.min(1, t * 3)
+          pos.push(o.x + X.x * bx + Y.x * by + Z.x * bz, o.y + X.y * bx + Y.y * by + Z.y * bz, o.z + X.z * bx + Y.z * by + Z.z * bz)
+          m.copy(nn).addScaledVector(X, -0.3 * x).addScaledVector(Y, 0.42 * (t - 0.35)).normalize(); nor.push(m.x, m.y, m.z); uv.push(e % 64 + 0.5 + 0.48 * x, t); col.push(c.r * k, c.g * k, c.b * k)
+        }
+        const long = base.distanceTo(o), rod = Math.min(0.0011, w * 0.05); stem.copy(c).multiplyScalar(0.8); stem.r *= 1.35
+        if (long > 1e-3) for (const [x, y] of [[-rod, 0], [rod, 0], [rod, 1], [-rod, 0], [rod, 1], [-rod, 1]]) push(o, x, (y - 1) * long, 0, stem, nn)
+        continue
+      }
       if (f.spray) {
         // Several small leaves of one triangle share the room of a large one, so that simple crowns keep a fine grain.
         for (let b = 0; b < f.spray; b++) {
@@ -75,7 +89,7 @@ function foliage(nodes, f, r, { density = 1, blossom = 0, blossomColour = 0xf4ef
 // Fruit on short stalks under the thin wood, more of it towards the outside. Written into the leaf geometry, so a tree stays two draws.
 function hangFruit(leaves, nodes, f, seed, amount, colour, detail) {
   const kind = f.fruit, r = stream(seed * 104729 + 71), tones = (colour === undefined ? kind.colour : [colour]).map(c => new THREE.Color(c))
-  const [around, rows, grow] = detail === 'full' ? [10, 7, 1] : detail === 'mid' ? [7, 5, 1.15] : [5, 3, 1.7], arrays = { position: [], normal: [], uv: [], color: [] }, v = new THREE.Vector3(), n = new THREE.Vector3(), c = new THREE.Color()
+  const [around, rows, grow] = detail === 'close' ? [18, 12, 1] : detail === 'full' ? [10, 7, 1] : detail === 'mid' ? [7, 5, 1.15] : [5, 3, 1.7], arrays = { position: [], normal: [], uv: [], color: [] }, v = new THREE.Vector3(), n = new THREE.Vector3(), c = new THREE.Color()
   for (const twig of nodes) {
     if (twig.kids.length > 1 || twig.radius > f.tip * 2 || twig.parent < 0 || r() > amount) continue
     for (let b = 0; b < (kind.bunch ?? 1); b++) {
@@ -86,7 +100,7 @@ function hangFruit(leaves, nodes, f, seed, amount, colour, detail) {
         n.set(Math.cos(a) * w, y, Math.sin(a) * w); v.set(o.x + n.x * size + lean * y * half, o.y + y * half - (y > 0.95 ? size * 0.12 : 0), o.z + n.z * size); n.normalize()
         // One cheek is riper, the hollow round the stalk stays dark.
         c.copy(tone).multiplyScalar((0.86 + 0.2 * Math.cos(a - cheek) * w) * (y > 0.95 ? 0.45 : 1))
-        arrays.position.push(v.x, v.y, v.z); arrays.normal.push(n.x, n.y, n.z); arrays.uv.push(i / around, j / rows); arrays.color.push(c.r, c.g, c.b)
+        arrays.position.push(v.x, v.y, v.z); arrays.normal.push(n.x, n.y, n.z); arrays.uv.push(i / around, detail === 'close' ? -1 : j / rows); arrays.color.push(c.r, c.g, c.b)
       }
       for (let j = 0; j < rows; j++) for (let i = 0; i < around; i++) {
         if (j < rows - 1) { at(i, j); at(i + 1, j + 1); at(i, j + 1) }
@@ -139,7 +153,8 @@ function lump(f, r) {
 
 /**
  * Grows one tree towards points spread through its crown. Returns `{ wood, leaves, nodes }`, two geometries with vertex colours.
- * `detail` is `full`, `low` beyond about 60 m or `far` for whole landscapes: under 700 triangles with the same outline, without blossom or fruit.
+ * `detail` is `full`, `close` for the last metres before the viewer (true leaf outlines on stalks, bent limbs; see `weedsjs/close` for
+ * its materials), `low` beyond about 60 m or `far` for whole landscapes: under 700 triangles with the same outline, without blossom or fruit.
  * `horizon` is a closed lump of 86 triangles for woods beyond about 800 m.
  * `fruit` from 0 to 1 is the share of twigs that bear, on forms that have a `fruit` entry.
  * `form` is a key of `treeForms` or an object with the same fields, `options.form` changes single fields.
@@ -149,9 +164,10 @@ export function growTree(form = 'apple', { seed = 1, density = 1, blossom = 0, b
   for (const [k, v] of Object.entries({ density, blossom, fruit })) if (!(v >= 0) || !Number.isFinite(v)) throw new RangeError(k + ' must be zero or more')
   const f = { ...(typeof form === 'string' ? treeForms[form] : form) }
   // Fewer twigs with sprays of simple leaves keep the same outline and shade. `spray` is the number of leaves in place of one.
-  if (!['full', 'mid', 'low', 'far', 'horizon'].includes(detail)) throw new RangeError('Unknown tree detail: ' + detail)
+  if (!['close', 'full', 'mid', 'low', 'far', 'horizon'].includes(detail)) throw new RangeError('Unknown tree detail: ' + detail)
+  const close = detail === 'close'
   if (detail === 'mid') Object.assign(f, { points: Math.round(f.points * 0.6), step: f.step * 1.3, reach: f.reach * 1.25, kill: f.kill * 1.25, tip: f.tip * 1.5, clusters: Math.round(f.clusters * 0.62), leaf: f.leaf.map(v => v * 1.8), ...(f.lobes ? { lobes: 3 } : { spray: 4 }) })
-  else if (detail !== 'full') Object.assign(f, { points: Math.round(f.points * 0.3), step: f.step * 1.8, reach: f.reach * 1.6, kill: f.kill * 1.7, tip: f.tip * 2.2, clusters: Math.round(f.clusters * 0.45), leaf: f.leaf.map(v => v * 3), lobes: 0, spray: f.lobes ? 6 : 4 })
+  else if (detail !== 'full' && !close) Object.assign(f, { points: Math.round(f.points * 0.3), step: f.step * 1.8, reach: f.reach * 1.6, kill: f.kill * 1.7, tip: f.tip * 2.2, clusters: Math.round(f.clusters * 0.45), leaf: f.leaf.map(v => v * 3), lobes: 0, spray: f.lobes ? 6 : 4 })
   Object.assign(f, changes)
   if (f.spray && !(Number.isInteger(f.spray) && f.spray > 0)) throw new RangeError('spray must be a whole number above zero')
   if (f.lobes && !(Number.isInteger(f.lobes) && f.lobes > 1)) throw new RangeError('lobes must be a whole number above one')
@@ -160,8 +176,8 @@ export function growTree(form = 'apple', { seed = 1, density = 1, blossom = 0, b
   if (detail === 'horizon') return lump(f, r)
   const nodes = skeleton(f, r)
   if (detail === 'far') return { ...distant(nodes, f, r, density), nodes: nodes.length }
-  const leaves = foliage(nodes, f, r, { density, blossom, blossomColour })
-  return { wood: limbs(nodes, f), leaves: fruit ? hangFruit(leaves, nodes, f, seed, fruit, fruitColour, detail) : leaves, nodes: nodes.length }
+  const leaves = foliage(nodes, f, r, { density, blossom, blossomColour, close })
+  return { wood: limbs(nodes, f, close), leaves: fruit ? hangFruit(leaves, nodes, f, seed, fruit, fruitColour, detail) : leaves, nodes: nodes.length }
 }
 
 /**
